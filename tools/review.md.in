@@ -25,7 +25,7 @@
 | --- | --- |
 | 答辩与演示 | [答辩 PPT](presentation/defense.pptx)、[演示视频](demo/demo_video.mp4) |
 | 技术实现 | [技术报告 PDF](docs/technical_report.pdf)、[系统架构](docs/architecture.md)、[核心方案](docs/technical_solution.md) |
-| 使用和贡献 | [生态使用与贡献说明](ecosystem/ecosystem_report.md)、[技能源码](https://github.com/We1chan/jiuwen-acceptance/tree/{{REVISION}}/skills/project-acceptance)、[JiuwenSwarm PR #14077](https://github.com/openJiuwen-ai/jiuwenswarm/pull/14077) |
+| 使用和贡献 | [生态使用与贡献说明](ecosystem/ecosystem_report.md)、[技能源码](https://github.com/We1chan/jiuwen-acceptance/tree/{{REVISION}}/skills/project-acceptance)、[JiuwenSwarm PR #14077](https://github.com/openJiuwen-ai/jiuwenswarm/pull/14077)、[上游合入提交 67881149](https://github.com/openJiuwen-ai/jiuwenswarm/commit/67881149e37e6528991239ea6b3284eea6ae68ee) |
 | 复现和验证 | [本机部署](docs/deployment.md)、[30 分钟连续运行记录](docs/stability.md)、[11 组离线证据](docs/evidence/index.html)、[整包校验清单](SHA256SUMS.txt) |
 
 ## 怎样核对证据

@@ -31,7 +31,9 @@
 
 **一次调用示例**　先向 `acceptance_demo` 传入 `{"variant":"broken"}`，再向 `acceptance_replay` 传入 `{"run_id":"第一次返回的 id","variant":"fixed"}`，实际调用时使用第一步返回的编号。将 `source_id` 与原编号比较，再比较 `plan_sha256`。对自定义项目先预览，执行前由验收人确认。工具不执行任意脚本，不支持跨站操作。
 
-## 3. 向 JiuwenSwarm 提交的 MCP 兼容性修复
+## 3. JiuwenSwarm 已合入的 MCP 兼容性修复
+
+2026 年 12 月 4 日，JiuwenSwarm 通过 AtomGit !11582 将 We1chan 的修复合入 `develop`。[上游提交 67881149](https://github.com/openJiuwen-ai/jiuwenswarm/commit/67881149e37e6528991239ea6b3284eea6ae68ee)同时记录了作者、审阅者及 GitHub PR #14077。两个平台对应同一项贡献。
 
 **问题**　手工删除最后一条服务配置后，YAML 文件可能只留下空的 `mcp.servers`。解析结果为 `None`，终端界面读取服务列表时会抛出 `TypeError`，已连接的服务也无法正常列出。这个问题影响需要查看或切换 MCP 服务的其他项目。
 
@@ -44,6 +46,41 @@
 | 缺陷报告 | [GitHub Issue #14076](https://github.com/openJiuwen-ai/jiuwenswarm/issues/14076) 和 [AtomGit Issue #7643](https://gitcode.com/openJiuwen/jiuwenswarm/issues/7643) |
 | 同一项修复的两个评审入口 | [GitHub PR #14077](https://github.com/openJiuwen-ai/jiuwenswarm/pull/14077) 和 [AtomGit !11582](https://gitcode.com/openJiuwen/jiuwenswarm/merge_requests/11582) |
 | 补丁与回归用例 | [提交 80c88332](https://github.com/We1chan/jiuwenswarm/commit/80c88332fc1a943cd600ff2ca1b8ca94428fd414) |
+| 上游采纳 | [合入提交 67881149](https://github.com/openJiuwen-ai/jiuwenswarm/commit/67881149e37e6528991239ea6b3284eea6ae68ee)，可查看实际代码、测试及双语文档的改动 |
 | 社区验证 | [单测报告](https://openjiuwen-ci.obs.cn-north-4.myhuaweicloud.com/jiuwenswarm/ut/11582/unit_test_report.html)、[CI 回写](https://github.com/openJiuwen-ai/jiuwenswarm/pull/14077#issuecomment-7347794595) 和 [自动审查](https://github.com/openJiuwen-ai/jiuwenswarm/pull/14077#issuecomment-7347834093) |
 
-截至 2026 年 12 月 13 日，GitHub PR 仍为 Open，与上游 develop 分支存在合并冲突。上述历史测试结果针对提交 80c88332，合入前还需解决冲突并重新测试。以上两个平台记录同一笔贡献。项目使用的 WorkSwarm 0.2.9 无需预先合入该补丁即可演示。网页会话的 MCP 加载差异与这里的空列表问题是两个独立现象。
+### 12 月 13 日复核
+
+[上游 develop 的复测版本 1064742c](https://github.com/openJiuwen-ai/jiuwenswarm/tree/1064742c80ea3554e196808c6b77df20a8b968b2)包含上述合入提交。原补丁和上游提交对 4 个文件做了相同改动，共新增 65 行，删除 8 行。[同步后的来源分支提交](https://github.com/We1chan/jiuwenswarm/commit/4aaa673a235af692bee60b0d3c6e7adb0999bc8d)保留了上游新增的默认 MCP 装载和开关解析逻辑，文件树与该复测版本一致。GitHub PR 在同步后显示 0 个差异文件，原始改动可直接查看上表中的合入提交。
+
+- 在 Windows、Python 3.12.13 和上游 `uv.lock` 锁定的依赖环境中，**204 项测试全部通过**，包括原有 32 项定向用例和 172 项扩展用例。覆盖配置读取、缓存、内置包、状态合并、列表与命令处理和新会话默认加载的 MCP 服务。
+- 另以临时 YAML 和 `state.json` 通过终端的 `command.mcp/list` 入口核对缺失、留空、显式 null、空列表、标量与混合列表六种情况。已连接服务保持可见，同名服务以已连接记录为准，配置与状态文件均未改变。
+- 以上为上游代码的本机复测。历史社区 CI、本次定向复测和 Jiuwen Acceptance 自身的 22 项回归测试分别统计。
+
+<details>
+<summary>复现 204 项上游测试</summary>
+
+在 JiuwenSwarm 仓库的 `1064742c` 版本根目录下运行，使用默认数据目录布局。此命令不需要模型密钥。
+
+```powershell
+uv sync --frozen --no-install-project --python 3.12
+$cases = @(
+  'tests/unit_tests/common/test_mcp_config_yaml.py'
+  'tests/unit_tests/common/test_config_parse_cache.py'
+  'tests/unit_tests/common/test_ensure_mcp_builtins.py'
+  'tests/unit_tests/common/test_config_string_boolean_boundaries.py'
+  'tests/unit_tests/common/test_mcp_builtins_e2e.py'
+  'tests/unit_tests/agentserver/mcp/test_mcp_servers_merge.py'
+  'tests/unit_tests/agentserver/mcp/test_mcp_state_store.py'
+  'tests/unit_tests/agentserver/mcp/test_mcp_list_query.py'
+  'tests/unit_tests/agentserver/mcp/test_command_mcp_handler.py'
+  'tests/unit_tests/agentserver/mcp/test_mcp_config_by_names.py'
+  'tests/unit_tests/agentserver/mcp/test_mcp_config_placeholder.py'
+  'tests/unit_tests/server/extensions/test_session_equipment_defaults.py'
+)
+uv run --no-sync python -m pytest --no-cov @cases
+```
+
+</details>
+
+本项目的演示环境使用 WorkSwarm 0.2.9。网页会话的 MCP 加载差异与这里的空列表问题是两个独立现象。

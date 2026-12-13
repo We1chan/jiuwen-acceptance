@@ -2,7 +2,7 @@
 
 Jiuwen Acceptance 是一个面向本机 Web 项目的验收智能体。验收方用中文逐条写出需求，开发方可以在修复后复用同一份计划。
 
-[部署与体验](docs/deployment.md)　·　[架构图](docs/architecture.md)　·　[技术方案](docs/technical_solution.md)　·　[生态使用与贡献](ecosystem/ecosystem_report.md)　·　[JiuwenSwarm PR #14077](https://github.com/openJiuwen-ai/jiuwenswarm/pull/14077)
+[部署与体验](docs/deployment.md)　·　[架构图](docs/architecture.md)　·　[技术方案](docs/technical_solution.md)　·　[生态使用与贡献](ecosystem/ecosystem_report.md)　·　[JiuwenSwarm PR #14077](https://github.com/openJiuwen-ai/jiuwenswarm/pull/14077)　·　[上游合入记录](https://github.com/openJiuwen-ai/jiuwenswarm/commit/67881149e37e6528991239ea6b3284eea6ae68ee)
 
 ## 工作方式
 
