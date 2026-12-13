@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+.pytest_cache/
+*.py[cod]
+.env
+.model.json
+.model.json.tmp
+.swarm-runtime/
+.swarm-venv/
+runs/
+dist/
+logs/

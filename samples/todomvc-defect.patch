@@ -1,0 +1,11 @@
+--- a/controller.js
++++ b/controller.js
+@@ -161,7 +161,7 @@
+      */
+     Controller.prototype.removeCompletedItems = function () {
+         var self = this;
+-        self.model.read({ completed: true }, function (data) {
++        self.model.read({}, function (data) {
+             data.forEach(function (item) {
+                 self.removeItem(item.id);
+             });

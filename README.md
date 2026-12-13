@@ -1,0 +1,146 @@
+# Jiuwen Acceptance
+
+Jiuwen Acceptance 是一个面向本机 Web 项目的验收智能体。验收方用中文逐条写出需求，开发方可以在修复后复用同一份计划。
+
+[部署与体验](docs/deployment.md)　·　[架构图](docs/architecture.md)　·　[技术方案](docs/technical_solution.md)　·　[生态使用与贡献](ecosystem/ecosystem_report.md)　·　[JiuwenSwarm PR #14077](https://github.com/openJiuwen-ai/jiuwenswarm/pull/14077)
+
+## 工作方式
+
+1. 规划模型把每条需求转成一份可审阅的验收计划；
+2. 本机真实浏览器逐步执行计划，每条需求给出"通过 / 未通过 / 执行异常 / 未执行"的结论；
+3. 结果附带截图、Playwright 执行轨迹和 SHA-256 清单；
+4. 开发方修复后，用同一份计划一键复验，前后结果可以直接对比。
+
+模型只负责理解需求和规划操作，结论完全来自浏览器的实际观察。它可以在 JiuwenSwarm 对话中通过 MCP 工具调用，也可以通过本地工作台或命令行使用。
+
+当前版本为 v0.3.1，运行环境为 Windows 10/11 和 Python 3.12。
+
+![任务看板复验结果](docs/images/workbench-replay.png)
+
+## 快速体验（不需要 API Key）
+
+1. 安装 [uv](https://docs.astral.sh/uv/getting-started/installation/)，然后双击 `install-acceptance.cmd`。它会安装锁定版本的依赖和 Chromium，并运行一次环境检查。如果 Chromium 下载失败，会自动改用系统自带的 Microsoft Edge。
+2. 双击 `start-acceptance.cmd`，浏览器会打开工作台 [127.0.0.1:8767](http://127.0.0.1:8767/)。
+3. 保持「示例看板 · 交付版」，点击「开始验收」。内置的任务看板有一处预置缺陷：刷新页面后任务会丢失。验收结果应为 4 条通过、1 条未通过，未通过的是 R4，失败步骤附有预期、实测和截图。
+4. 点击「在修复版复验」。工作台会用同一份计划在修复版上执行，结果应为 5 条全部通过，并显示"R4 未通过 → 通过"。
+
+## 在 JiuwenSwarm 中使用（需要 DeepSeek API Key）
+
+1. 双击 `install-jiuwenswarm.cmd`：安装 WorkSwarm 0.2.9，生成本项目专用的 JiuwenSwarm 配置，把规划模型设为 DeepSeek `deepseek-flash`（Chat Completions API），并注册验收技能和 MCP 服务。
+2. 双击 `configure-deepseek.cmd`：在带遮罩和字符计数的窗口中输入 API Key。密钥先通过官方接口验证，再保存到本机的 `.model.json`，不会写进代码或运行记录。
+3. 双击 `start-jiuwenswarm.cmd`，等 [JiuwenSwarm](http://localhost:5173/) 页面打开约半分钟，服务就绪后，可以用下面两种方式演练：
+   - **命令行对话，调用 MCP 工具：**双击 `demo-jiuwenswarm.cmd`。它通过 JiuwenSwarm 的命令行对话通道发出演练请求，终端里会显示 `mcp_jiuwen_acceptance_acceptance_demo` 和 `mcp_jiuwen_acceptance_acceptance_replay` 的调用过程，最后给出失败项、修复版通过数、两次运行编号和计划摘要的比对结果。
+   - **网页对话，使用技能：**在网页中输入下面这段话，智能体会按 `project-acceptance` 技能说明执行同样的验收和复验：
+
+     > 请使用 project-acceptance 技能完成一次复赛演练：先验收内置任务看板的交付版，拿到运行编号后，用同一份计划在修复版上复验。按实际结果告诉我交付版的失败项、修复版通过数、两次运行编号，以及两次的计划哈希是否相同。
+
+实测发现，WorkSwarm 0.2.9 的网页会话不会加载 `config.yaml` 中注册的 MCP 服务，命令行对话会加载。所以网页里走技能说明中的命令行流程，两种方式产生的证据格式完全相同。
+
+命令行对话可以通过 stdio MCP 调用本项目提供的三个工具：
+
+| 工具 | 作用 |
+| --- | --- |
+| `acceptance_demo` | 验收内置任务看板，`broken` 为交付版，`fixed` 为修复版，不调用模型 |
+| `acceptance_preview` | 观察用户指定的本机项目，按中文需求生成待审阅的计划 |
+| `acceptance_replay` | 按运行编号执行已审阅的计划，或在修复后用同一计划复验 |
+
+技能说明在 `skills/project-acceptance/SKILL.md`。如果要接入已有的 JiuwenSwarm 实例，可以导入这个技能目录，并添加 stdio MCP 命令 `uv run --locked python -m acceptance_agent.swarm`，工作目录设为项目根目录。
+
+## 验收自己的项目
+
+先在本机启动要验收的 Web 项目，再配置规划模型。可以双击 `setup-model.cmd` 填写兼容 Chat Completions 的模型服务，也可以设置环境变量 `JIUWEN_MODEL`、`JIUWEN_API_BASE`、`JIUWEN_API_KEY`。运行过 `configure-deepseek.cmd` 的话，DeepSeek 已经配置好了。
+
+在工作台切到「本地项目」，填写项目地址、页面路径，再每行写一条需求，点击「生成验收计划」。核对计划中的每一步后，点击「执行此计划」。修复问题后，点击「原样复验」。
+
+如果页面上的控件要在新增数据后才会出现，可以打开「探索动态控件」。探索时会真实填入测试样本并点击，请只对测试项目和测试数据使用。
+
+## 第三方样本：TodoMVC
+
+`samples/todomvc/` 是未修改的 TodoMVC 官方示例（MIT 许可），用来检验规划器在没见过的应用上的表现。实测结果如下：
+
+- 正常版上，模型规划的 5 条需求全部通过；
+- 在只改了一行的缺陷副本上，同一份计划准确指出了 R4，其余 4 条全部通过，没有误报。
+
+复现步骤见 `samples/README.md`，结果和迭代过程见 `docs/validation-todomvc.md`。
+
+## 实测记录
+
+下表记录了参赛演示的 11 次实测。仓库不包含这些运行数据。比赛材料附有离线报告、计划、结果、截图和独立的 SHA-256 清单。自己运行时，证据写入本机 `runs/`，还会包含完整的 Playwright Trace。
+
+| 运行编号 | 内容 | 结果 |
+| --- | --- | --- |
+| `20261127T132850-b5b73cdb47` | JiuwenSwarm 调用 `acceptance_demo`，交付版 | 4 / 1 / 0，R4 未通过 |
+| `20261127T132901-9a20201e42` | JiuwenSwarm 调用 `acceptance_replay`，修复版 | 5 / 0 / 0，计划哈希与上一行相同 |
+| `20261127T135151-9a03c6acd1` | JiuwenSwarm 网页对话按技能运行 `demo`，交付版 | 4 / 1 / 0，R4 未通过 |
+| `20261127T135206-8719e9e9f2` | JiuwenSwarm 网页对话按技能运行 `replay`，修复版 | 5 / 0 / 0，计划哈希与上一行相同 |
+| `20261126T165935-fceacbd6dc` | TodoMVC 正常版：探索、DeepSeek 规划并执行 | 5 / 0 / 0 |
+| `20261126T170127-114f295604` | 同一计划在 TodoMVC 缺陷副本上复验 | 4 / 1 / 0，R4 未通过 |
+| `20261126T170132-c78e33470c` | 同一计划在 TodoMVC 正常版上复验 | 5 / 0 / 0 |
+| `20261210T104534-3699f9150f` | 录制演示视频：JiuwenSwarm 命令行对话调用 `acceptance_demo`，交付版 | 4 / 1 / 0，R4 未通过 |
+| `20261210T104541-0b291503f3` | 录制演示视频：JiuwenSwarm 命令行对话调用 `acceptance_replay`，修复版 | 5 / 0 / 0，计划哈希与上一行相同 |
+| `20261210T104708-7b9582bcfe` | 录制演示视频：JiuwenSwarm 网页对话按技能运行 `demo`，交付版 | 4 / 1 / 0，R4 未通过 |
+| `20261210T104715-7a987e3370` | 录制演示视频：JiuwenSwarm 网页对话按技能运行 `replay`，修复版 | 5 / 0 / 0，计划哈希与上一行相同 |
+
+结果按"通过 / 未通过 / 异常"列出。核对任意一个运行目录：
+
+```powershell
+uv run --locked python -m acceptance_agent verify runs\<本次运行编号>
+```
+
+## 命令行
+
+```powershell
+uv run --locked python -m acceptance_agent doctor
+uv run --locked python -m acceptance_agent demo --variant broken
+uv run --locked python -m acceptance_agent agent --base-url http://127.0.0.1:3000 --requirements req.txt --plan-only
+uv run --locked python -m acceptance_agent replay <运行编号> [--variant fixed]
+uv run --locked python -m acceptance_agent run --plan runs\<运行编号>\plan.json --base-url http://127.0.0.1:3000
+uv run --locked python -m acceptance_agent verify runs\<运行编号>
+```
+
+`replay` 按运行编号原样复验已归档的计划：内置看板的运行可以用 `--variant fixed` 切到修复版，自定义项目沿用原运行记录的地址。如果计划文件被改过，`replay` 会拒绝执行。`run` 用于在另一个地址执行一份计划文件。
+
+常用参数：
+
+- `--start-path`：页面路径；
+- `--explore`：启用有限探索；
+- `--headed`：显示执行验收的浏览器窗口。
+
+退出码：0 表示通过或计划已生成，1 表示有断言未通过，2 表示执行、配置或时间预算异常。
+
+## 能力边界与数据安全
+
+- **访问范围：**只验收本机已启动的 loopback HTTP 项目。浏览器只能访问同源地址，跨站请求、跨源重定向和 WebSocket 都会被拦截。每个用例在全新的浏览器上下文中执行。
+- **操作范围：**支持填写、点击、勾选、下拉选择、有限按键和刷新，以及文本、数量、值、状态和属性断言。不操作登录、支付、上传和敏感输入控件。
+- **模型的权限：**模型只能引用观察到的控件编号，生成受限的操作和断言数据，不能写任意选择器或脚本。计划要先通过程序校验才会执行，校验不通过会把原因反馈给模型重试一次。
+- **数据外发：**需求、页面文字和控件摘要会发送到配置的模型服务。密码等私密输入在摘要和截图中都会被遮盖，API Key 不会进入计划、报告或统计数据。
+- **副作用：**验收会真实操作目标项目，浏览器上下文隔离不会回滚后端数据，请使用测试项目和测试数据。
+- **结论的局限：**每条需求都对应一个用例，所以不会整条漏掉；但这不能证明计划覆盖了需求的所有细节，关键结论请结合计划和截图审阅。
+
+## 开发与测试
+
+```powershell
+uv run --locked python -m unittest discover -s tests -v
+```
+
+如需验证工作台的连续运行，可执行 `uv run --locked python tools/check_stability.py`。同一进程每 5 分钟接收一轮验收和复验，在第 30 分钟完成最后一轮。事件日志和证据写入 `runs/stability-*/`。
+
+22 项回归测试覆盖以下方面，全部在本机运行，不需要模型密钥：
+
+- 看板在真实浏览器中的失败与复验，以及命令行 `replay`；
+- 同源边界和代理拦截；
+- 模拟模型的流式回复、两轮探索和格式错误重试；
+- 工作台的 API 与前端端到端流程；
+- 证据哈希、报告转义和打包检查。
+
+`acceptance_agent/` 包含执行器与工作台，`tools/` 包含 JiuwenSwarm 安装与启动脚本。`tools/package_submission.py` 供团队整理另行保存的评审材料使用，运行项目时无需打包。
+
+## 版本说明
+
+初赛材料对应的是 v0.2.3。当前 v0.3.1 的截图、轨迹和结论来自该版的本机实测。v0.2.3 在 MDN 示例和 IT-Tools 上的实测属于历史数据，本版本没有重新测试。
+
+## 第三方来源
+
+- 任务看板是本项目自行编写的示例应用，"交付版"的缺陷是为演示主动注入的。
+- TodoMVC：[tastejs/todomvc](https://github.com/tastejs/todomvc)，提交 `ff43b02e`，MIT 许可，原文见 `samples/todomvc/LICENSE.md`。
+- JiuwenSwarm 以 WorkSwarm 0.2.9 安装，基于 openJiuwen agent-core 0.1.21，Apache-2.0 许可。本项目通过公开的技能目录和 stdio MCP 接入，不属于本项目自研的组件。

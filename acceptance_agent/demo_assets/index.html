@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>任务看板</title>
+  <link rel="stylesheet" href="/board.css">
+  <script defer src="/board.js"></script>
+</head>
+<body>
+  <main class="board">
+    <header>
+      <h1>任务看板</h1>
+      <p>记录任务，跟进完成状态。</p>
+    </header>
+    <section aria-label="新增任务" class="section">
+      <form id="new-task">
+        <label for="task">任务名称</label>
+        <div class="input-row">
+          <input id="task" data-testid="task-input" maxlength="160" placeholder="例如，核对项目交付材料" autocomplete="off">
+          <button data-testid="add-task" type="submit">添加任务</button>
+        </div>
+        <p id="error" data-testid="task-error" role="alert" hidden></p>
+      </form>
+    </section>
+    <section class="section" aria-labelledby="list-title">
+      <div class="list-header">
+        <h2 id="list-title">任务列表</h2>
+        <div class="filters" aria-label="筛选任务">
+          <button type="button" data-filter="all" data-testid="filter-all" aria-pressed="true">全部</button>
+          <button type="button" data-filter="done" data-testid="filter-done" aria-pressed="false">已完成</button>
+          <button type="button" data-filter="todo" data-testid="filter-todo" aria-pressed="false">未完成</button>
+        </div>
+      </div>
+      <ul id="items" data-testid="task-list" aria-label="任务"></ul>
+      <p id="empty">当前没有任务</p>
+      <p id="count" role="status"></p>
+    </section>
+  </main>
+</body>
+</html>
