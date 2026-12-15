@@ -2,7 +2,7 @@
 
 ## 新增生态贡献和复用证据
 
-- 12 月 15 日，Agentic Hub 接收了公开 Skill「验收用例漏检审查 · Jiuwen Acceptance」1.0.0，资产 ID 为 `9b35c24bc4c747a4bb60a80c725927f3`。上传回执显示已进入审核。公开详情尚未核实，可从[独立 Skill 源码](https://github.com/We1chan/jiuwen-acceptance/tree/main/ecosystem/agentic-hub/jiuwen-acceptance-reviewer)复用。无需安装验收工作台或填写密钥。
+- 12 月 15 日，Agentic Hub 接收了公开 Skill「验收用例漏检审查 · Jiuwen Acceptance」1.0.0，资产 ID 为 `9b35c24bc4c747a4bb60a80c725927f3`。12 月 15 日上传回执显示进入审核。12 月 16 日核查时，We1chan 的上传列表为空，原详情页提示未找到或不在当前账号下，公开市场未检索到该技能。未见审核结论，本报告只列源码复用及上传记录。可从[独立 Skill 源码](https://github.com/We1chan/jiuwen-acceptance/tree/main/ecosystem/agentic-hub/jiuwen-acceptance-reviewer)复用。无需安装验收工作台或填写密钥。
 - 技能独立读取 Day.js、currency.js、Marked 的 6 份计划，原计划无告警。12 个逐一弱化断言的合成对照中，技能给出 6 个有效反例，另外 6 个涉及回显和 HTML，未提示。详见[明细](../docs/r4/reuse.json)。这是团队在外部项目计划上的自测，未统计第三方安装或使用量。
 - [网页入口验证](../docs/r4/web.json)使用 WorkSwarm 0.2.9 的本地选择器、合并配置和 openJiuwen 的 stdio 客户端。七个工具均可发现，实跑看板从 4/5 到 5/5，摘要一致。命令行仍使用 YAML。网页会话需选中 `jiuwen_acceptance_web`，本次未通过聊天界面做端到端验证。
 - [上游草稿 PR #15933](https://github.com/openJiuwen-ai/jiuwenswarm/pull/15933) 修复 MCP 状态文件中字符串开关在 TUI 和合并列表间解释不一致的问题，关联 [Issue #15007](https://github.com/openJiuwen-ai/jiuwenswarm/issues/15007)。新增 10 项测试，修复前 8 项失败，修复后 5 个相关文件共 107 项本地测试通过。该改动保留网页端按会话选择的行为。它与 12 月 4 日已合入的修复相互独立，尚未计入合入数。
@@ -67,7 +67,7 @@
 
 - 在 Windows、Python 3.12.13 和上游 `uv.lock` 锁定的依赖环境中，**204 项测试全部通过**，包括原有 32 项定向用例和 172 项扩展用例。覆盖配置读取、缓存、内置包、状态合并、列表与命令处理和新会话默认加载的 MCP 服务。
 - 另以临时 YAML 和 `state.json` 通过终端的 `command.mcp/list` 入口核对缺失、留空、显式 null、空列表、标量与混合列表六种情况。已连接服务保持可见，同名服务以已连接记录为准，配置与状态文件均未改变。
-- 以上为上游代码的本机复测。历史社区 CI、本次定向复测和 Jiuwen Acceptance 自身的 32 项回归测试分别统计。
+- 以上为上游代码的本机复测。历史社区 CI、本次定向复测和 Jiuwen Acceptance v0.5.0 自身的 35 项回归测试分别统计。
 
 <details>
 <summary>复现 204 项上游测试</summary>
