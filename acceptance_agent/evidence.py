@@ -10,6 +10,7 @@ from pathlib import Path
 from uuid import uuid4
 
 from . import __version__
+from .review import inspect_plan, issue_markdown
 from .schema import Plan, Requirement, Target
 
 STAGES = {
@@ -81,6 +82,8 @@ class Run:
         path = self.path / "plan.json"
         write_json(path, plan.model_dump(exclude_none=True))
         self.data["plan_sha256"] = digest(path)
+        self.data["review"] = inspect_plan(plan)
+        write_json(self.path / "review.json", self.data["review"])
         for case, result in zip(plan.cases, self.data["cases"], strict=True):
             result["steps"] = [
                 {
@@ -111,6 +114,8 @@ class Run:
         self.persist()
         try:
             write_json(self.path / "model.json", self.data["model_calls"])
+            if self.data["summary"]["failed"] or self.data["summary"]["error"]:
+                write_text(self.path / "issues.md", issue_markdown(self.data))
             write_text(self.path / "report.html", report_html(self.data))
             files = sorted(p for p in self.path.rglob("*") if p.is_file() and p.name != "manifest.sha256")
             write_text(self.path / "manifest.sha256", "".join(
@@ -125,7 +130,7 @@ class Run:
 
 
 MODES = {"demo": "看板验收", "audit": "项目验收", "plan": "计划预览", "replay": "计划复验"}
-VARIANTS = {"broken": "交付版", "fixed": "修复版"}
+VARIANTS = {"counter": "TodoMVC 计数注错", "normal": "TodoMVC 原版", "broken": "交付版", "fixed": "修复版"}
 _BOOLEAN_TEXT = {
     "assert_visible": ("不可见", "可见"), "assert_checked": ("未勾选", "已勾选"), "assert_enabled": ("不可用", "可用"),
 }
@@ -263,7 +268,8 @@ def _step_html(index: int, step: dict, planned: bool) -> str:
     message = (
         f'<div class="note">{_e(step["message"])}</div>' if step["message"] and step["status"] != "passed" else ""
     )
-    shot = _link(step["screenshot"], "截图")
+    shot = (_link(step.get("before"), "前") + " " + _link(step["screenshot"], "后")
+            if step.get("before") else _link(step["screenshot"], "截图"))
     return (
         f'<tr class="tone-{tone}"><td class="no">{index}</td>'
         f'<td><strong>{_e(step["label"])}</strong> {target}<div class="values">{_values_html(step)}</div>{message}</td>'
@@ -386,7 +392,8 @@ footer{margin-top:28px;color:var(--subtle);font-size:12px;text-align:center}
 def report_html(data: dict) -> str:
     planned = data["state"] == "planned"
     url = data["target"]["base_url"] + data["target"]["start_path"]
-    title = MODES.get(data["mode"], "验收") + (f" · {VARIANTS[data['variant']]}" if data.get("variant") else "")
+    title = ("漏检实验" if data.get("variant") == "counter" and data["mode"] == "demo"
+             else MODES.get(data["mode"], "验收")) + (f" · {VARIANTS[data['variant']]}" if data.get("variant") else "")
     calls = data["model_calls"]
     tokens = [call["tokens"] for call in calls if isinstance(call.get("tokens"), int)]
     meta = [url, _local_time(data["finished_at"]), f"耗时 {data['elapsed_seconds']} 秒", f"模型调用 {len(calls)} 次"]
@@ -396,8 +403,30 @@ def report_html(data: dict) -> str:
         _link("plan.json", "验收计划") if data["plan_sha256"] else "", _link("result.json", "结果 JSON"),
         _link("manifest.sha256", "SHA-256 清单"),
     ]))
+    review = data.get("review") or {}
+    findings = review.get("findings", [])
+    notes = ""
+    if review:
+        files += " · " + _link("review.json", "审查矩阵")
+        if data["summary"]["error"] or data["summary"]["failed"]:
+            files += " · " + _link("issues.md", "缺陷单")
+        notes = f'<h2>计划审查 · {len(findings)} 项待核对</h2>'
+        for f in findings:
+            example = "。也会命中 " + str(f["counterexample"]) if f["counterexample"] else ""
+            notes += f'<p>{_e(f["requirement"])} · 第 {f["step"]} 步　{_e(f["reason"] + example)}</p>'
+        if data.get("revision"):
+            notes += f'<p>经确认修改断言，源计划 {_e(data["revision"]["from_sha256"])}</p>'
+    if flow := data.get("workflow"):
+        notes += "<h2>openJiuwen 工作流</h2><p>" + _e(" → ".join(flow["nodes"])) + "</p>"
+        for item in flow.get("objectives", []):
+            notes += f'<p>{_e(item["id"])}　{_e(item["goal"])}<br>反例　{_e(item["negative"])}</p>'
+        for item in flow.get("opinions", []):
+            if item["risk"] or item["suggestion"]:
+                notes += f'<p>{_e(item["id"])} 复核意见　{_e(item["risk"])} {_e(item["suggestion"])}</p>'
+        if flow.get("warning"):
+            notes += "<p>" + _e(flow["warning"]) + "</p>"
     plan_hash = f'<span class="hash">计划 SHA-256 {_e(data["plan_sha256"])}</span>' if data["plan_sha256"] else ""
-    source = f'<span>复验自 <span class="hash">{_e(data["source_id"])}</span></span>' if data.get("source_id") else ""
+    source = f'<span>来源 <span class="hash">{_e(data["source_id"])}</span></span>' if data.get("source_id") else ""
     cases = "".join(_case_html(case, planned) for case in data["cases"])
     return (
         '<!doctype html>\n<html lang="zh-CN"><head><meta charset="utf-8">'
@@ -405,7 +434,7 @@ def report_html(data: dict) -> str:
         f"<title>验收报告 · {_e(data['id'])}</title><style>{_REPORT_CSS}</style></head><body><main>"
         f'<header><p class="brand">Jiuwen Acceptance · 验收报告</p><h1>{_e(title)}</h1>'
         f'<p class="meta">{" · ".join(_e(item) for item in meta)}</p></header>'
-        f"{_verdict_html(data)}<nav class=\"files\">{files}{source}{plan_hash}</nav>"
+        f"{_verdict_html(data)}<nav class=\"files\">{files}{source}{plan_hash}</nav>{notes}"
         f"<h2>{'验收计划' if planned else '逐条结果'}</h2>{cases}"
         f"<footer>Jiuwen Acceptance v{_e(__version__)} · 运行编号 {_e(data['id'])}</footer>"
         "</main></body></html>\n"

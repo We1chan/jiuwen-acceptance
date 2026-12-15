@@ -50,14 +50,22 @@ def _arguments() -> argparse.ArgumentParser:
     _target_arguments(agent)
     agent.add_argument("--requirements", type=Path, required=True, help="UTF-8 文本，每行一条需求")
     agent.add_argument("--plan-only", action="store_true", help="生成计划并暂停，等待人工审阅")
+    agent.add_argument("--workflow", action="store_true", help="用 openJiuwen 分析、规划与复核")
     agent.add_argument("--explore", action="store_true", help="允许对目标项目执行少量样本操作")
     replay = commands.add_parser("run", help="在指定地址执行一份计划文件")
     _target_arguments(replay)
     replay.add_argument("--plan", type=Path, required=True)
     archived = commands.add_parser("replay", help="按运行编号原样复验已归档的计划，内置看板可指定修复版")
     archived.add_argument("run_id", help="要复验的运行编号")
-    archived.add_argument("--variant", choices=("broken", "fixed"), help="内置看板的版本，默认沿用原运行")
+    archived.add_argument("--variant", choices=("broken", "fixed", "counter", "normal"), help="内置看板的版本，默认沿用原运行")
     _output_arguments(archived)
+    review = commands.add_parser("review", help="离线审查计划文件，不启动浏览器")
+    review.add_argument("file", type=Path)
+    revision = commands.add_parser("revise", help="按原始摘要和建议编号另存计划，等待执行")
+    revision.add_argument("run_id")
+    revision.add_argument("--sha256", required=True)
+    revision.add_argument("--accept", nargs="+", required=True)
+    revision.add_argument("--runs-dir", type=Path, default=Path("runs"))
     commands.add_parser("doctor", help="检查浏览器与模型配置")
     commands.add_parser("configure", help="配置兼容 Chat Completions 的模型服务")
     verify = commands.add_parser("verify", help="校验运行目录的 SHA-256 清单")
@@ -124,7 +132,7 @@ async def _execute(args: argparse.Namespace, target: Target, root: Path, plan: P
     run = Run(args.runs_dir.resolve(), target, requirements, mode, variant=getattr(args, "variant", None))
     await run_acceptance(
         run, target, requirements, plan=plan, model=model, preview=preview,
-        explore=getattr(args, "explore", False), headed=args.headed,
+        workflow=getattr(args, "workflow", False), explore=getattr(args, "explore", False), headed=args.headed,
     )
     return _report(run)
 
@@ -174,6 +182,13 @@ def main() -> int:
     try:
         if args.command == "serve":
             return _serve(args, root)
+        if args.command == "review":
+            from .review import inspect_plan
+            print(json.dumps(inspect_plan(Plan.model_validate_json(args.file.read_bytes())), indent=2, ensure_ascii=False))
+            return 0
+        if args.command == "revise":
+            from .review import propose
+            return _report(propose(args.runs_dir.resolve(), args.run_id, args.sha256, args.accept))
         if args.command == "doctor":
             return asyncio.run(_doctor(root))
         if args.command == "configure":

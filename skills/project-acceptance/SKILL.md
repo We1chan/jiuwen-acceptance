@@ -12,6 +12,10 @@ JiuwenSwarm 实例连接 Jiuwen Acceptance MCP 后，使用以下工具。工具
 
 工具结果里的 `report`、`result` 与失败截图可作为证据链接。计划状态仅代表生成完成。
 
+## 计划与复验
+
+用户希望检查验收方法时，结合 acceptance-reviewer 技能审查计划。自定义项目启用 openJiuwen 联合审查时将 workflow 设为 true，额外的分析与复核通常各调用一次模型。仅在用户同意操作测试数据后启用 explore。对每个风险报告其需求编号和反例。用 acceptance_review 读取建议，获得确认后用 acceptance_revise 另存计划。等待用户同意执行再调用 acceptance_replay。用原计划复验时检查摘要一致。模型意见不能充当浏览器结论。
+
 ## 命令行入口
 
 当前会话里没有上述 MCP 工具时，在 Jiuwen Acceptance 项目根目录用 PowerShell 运行下面的命令，效果相同。每条命令都会在标准输出打印一个 JSON 对象：`id` 是运行编号，`summary` 是逐项计数，`plan_sha256` 是计划摘要，`source_id` 是复验来源，`report` 和 `directory` 是证据路径。直接读这个 JSON 汇报，不需要另写脚本解析文件。
@@ -30,6 +34,8 @@ uv run --locked python -m acceptance_agent replay <上一步输出的 id> --vari
 ```powershell
 uv run --locked python -m acceptance_agent agent --base-url http://127.0.0.1:3000 --requirements req.txt --plan-only
 ```
+
+已安装 WorkSwarm 时可在 agent 命令加 --workflow。需要审查现有计划时按 acceptance-reviewer 技能使用 review 和 revise。
 
 用户确认后，把计划的运行编号传给 `replay` 执行；修复后，再把执行那次的运行编号传给 `replay` 复验。`replay` 会沿用原运行记录的项目地址，并拒绝已被修改的计划。
 

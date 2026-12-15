@@ -6,6 +6,7 @@
   <meta name="color-scheme" content="light dark">
   <title>Jiuwen Acceptance · 项目验收工作台</title>
   <link rel="stylesheet" href="/static/workbench.css">
+  <script defer src="/static/review.js"></script>
   <script defer src="/static/workbench.js"></script>
 </head>
 <body>
@@ -52,6 +53,9 @@
                 </label>
               </div>
             </div>
+            <button class="lab-button" type="button" id="counter-lab">
+              <b>试一次漏检实验　↗</b><span>TodoMVC · 把 0 项改成 10 项，原计划会通过吗？</span>
+            </button>
             <details id="demo-requirements-box" class="req-box">
               <summary>
                 <span class="field-label">验收需求</span>
@@ -82,6 +86,11 @@
               <textarea id="requirements" class="input" rows="6" maxlength="8000" spellcheck="false"
                 placeholder="每行一条，写清操作和预期结果，例如：&#10;输入任务名称并点击添加后，任务出现在列表中。&#10;提交空白内容时显示错误提示。"></textarea>
             </div>
+            <label class="toggle">
+              <input id="workflow" type="checkbox" role="switch">
+              <span class="toggle-track" aria-hidden="true"></span>
+              <span><strong>openJiuwen 联合审查</strong><small id="flow-note">增加需求分析和独立复核，通常多调用两次模型</small></span>
+            </label>
             <label class="toggle">
               <input id="explore" type="checkbox" role="switch">
               <span class="toggle-track" aria-hidden="true"></span>

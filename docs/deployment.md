@@ -28,9 +28,20 @@ uv run --locked python -m acceptance_agent verify $first.directory
 uv run --locked python -m acceptance_agent verify $fixed.directory
 ```
 
+### 试一次漏检实验
+
+点「试一次漏检实验」，确认故障页面把 0 显示为 10，五条原有需求仍然全部通过。只勾选 R2 第 6 步的完整文本匹配，另存并执行。R2 报错后点「在原版复验」。新计划应保持同一摘要并通过 5/5。这个过程无需模型。要批量验证，可在源码根目录运行下列命令。输出目录应为新目录。
+
+~~~powershell
+uv run --locked python tools/benchmark.py --output runs/first-control --original-todo
+uv run --locked python tools/benchmark.py --output runs/first-benchmark
+~~~
+
+[实验说明](https://github.com/We1chan/jiuwen-acceptance/blob/main/docs/benchmark.md)列出样本来源和可选检索引擎。默认使用随附检索页。
+
 ## 2. 用 JiuwenSwarm 对话发起验收
 
-在同一个源码目录运行 `install-jiuwenswarm.cmd`。它安装工作台和浏览器，在单独的 `.swarm-venv` 中安装 WorkSwarm 0.2.9，注册技能与三个 stdio MCP 工具。项目配置位于 `.swarm-runtime`，不改动其他实例。
+在同一个源码目录运行 `install-jiuwenswarm.cmd`。它安装工作台和浏览器，在单独的 `.swarm-venv` 中安装 WorkSwarm 0.2.9，注册两项技能与五个 stdio MCP 工具。项目配置位于 `.swarm-runtime`，不改动其他实例。
 
 运行 `configure-deepseek.cmd`，在本机窗口输入自己的 DeepSeek API Key。配置程序会发起一次最小验证请求。对话和自定义规划会消耗服务商额度。项目默认使用 `https://api.deepseek.com`、`deepseek-flash`、Chat Completions。密钥留在本机 `.model.json`，不要分享这个文件或整个运行目录。
 
@@ -38,6 +49,12 @@ uv run --locked python -m acceptance_agent verify $fixed.directory
 
 - **命令行会话** 另开一个窗口运行 `demo-jiuwenswarm.cmd`，观察工具返回的编号和 R4 的预期、实测。
 - **网页会话** 发送「请使用 project-acceptance 技能验收内置任务看板的交付版，用同一计划复验修复版，给出两次运行编号、失败项和计划哈希是否相同。」本次实测的网页会话通过技能调用项目命令行。
+
+要验证联合审查，可在启动 JiuwenSwarm 后于项目根目录运行以下命令。它会调用模型，在临时文具店验收购物数量和优惠金额。这个本地样例不涉及真实付款。
+
+~~~powershell
+.\.swarm-venv\Scripts\python.exe -X utf8 tools\workflow_demo.py
+~~~
 
 ## 3. 在第三方应用上生成计划
 

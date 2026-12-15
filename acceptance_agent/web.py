@@ -18,15 +18,17 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import Field
 
 from . import __version__
-from .demo import REQUIREMENTS, demo_plan, serve_demo
+from .demo import REQUIREMENTS, counter_plan, demo_plan, serve_demo
 from .evidence import FINAL_STATES, RUN_ID, Run, digest
 from .planning import load_settings
+from .workflow import PYTHON
+from .review import propose
 from .runner import friendly_error, run_acceptance
 from .schema import Plan, StrictModel, Target, WorkbenchError, error_text, parse_requirements
 
 WEB_FILES = Path(__file__).with_name("static")
 ARTIFACT = re.compile(
-    r"(?:(?:plan|result|model|observation)\.json|report\.html|manifest\.sha256|"
+    r"(?:(?:plan|result|model|observation|review)\.json|issues\.md|report\.html|manifest\.sha256|"
     r"evidence/R(?:[1-9]|1[0-2])/(?:trace\.zip|start\.png|step-\d{2}\.png))"
 )
 
@@ -34,14 +36,20 @@ ARTIFACT = re.compile(
 class StartRequest(StrictModel):
     target: Target | None = None
     requirements: str = Field(default="", max_length=8000)
-    mode: Literal["demo", "plan", "audit"] = "plan"
+    mode: Literal["demo", "plan", "audit", "counter"] = "plan"
     variant: Literal["broken", "fixed"] = "broken"
     explore: bool = False
+    workflow: bool = False
+
+
+class RevisionRequest(StrictModel):
+    sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
+    selected: list[str] = Field(min_length=1, max_length=120)
 
 
 class ReplayRequest(StrictModel):
     target: Target | None = None
-    variant: Literal["broken", "fixed"] | None = None
+    variant: Literal["broken", "fixed", "counter", "normal"] | None = None
 
 
 def _bundle(path: Path):
@@ -76,7 +84,8 @@ class Workbench:
         self.active: tuple[Run, asyncio.Task] | None = None
 
     def demo_target(self, variant: str) -> Target:
-        return Target(base_url=self.demo_url, start_path="/" + variant)
+        path = "/" + variant + ("/index.html" if variant in {"counter", "normal"} else "")
+        return Target(base_url=self.demo_url, start_path=path)
 
     def check_target(self, target: Target | None) -> Target:
         if target is None:
@@ -99,12 +108,12 @@ class Workbench:
 
     def enqueue(self, target: Target, requirements: list, mode: str, *, plan: Plan | None = None,
                 source_id: str | None = None, variant: str | None = None, model=None,
-                explore: bool = False) -> dict:
+                explore: bool = False, workflow: bool = False) -> dict:
         if self.active and not self.active[1].done():
             raise HTTPException(409, "已有验收任务在运行，请等待完成或先取消")
         run = Run(self.results, target, requirements, mode, source_id=source_id, variant=variant)
         task = asyncio.create_task(run_acceptance(
-            run, target, requirements, plan=plan, model=model, preview=mode == "plan", explore=explore,
+            run, target, requirements, plan=plan, model=model, preview=mode == "plan", explore=explore, workflow=workflow,
         ))
         self.active = run, task
         return run.data
@@ -183,7 +192,7 @@ def create_app(root: Path, port: int = 8767, demo_port: int = 8768) -> FastAPI:
         except WorkbenchError as exc:
             configured, model_error = False, str(exc)
         return {
-            "token": token, "version": __version__, "demo_url": workbench.demo_url, "model_ready": configured,
+            "workflow_available": PYTHON.is_file(), "token": token, "version": __version__, "demo_url": workbench.demo_url, "model_ready": configured,
             "model_error": model_error, "demo_requirements": REQUIREMENTS,
         }
 
@@ -207,6 +216,10 @@ def create_app(root: Path, port: int = 8767, demo_port: int = 8768) -> FastAPI:
 
     @app.post("/api/runs", status_code=202)
     async def start(body: StartRequest):
+        if body.mode == "counter":
+            plan = counter_plan()
+            return workbench.enqueue(workbench.demo_target("counter"), [c.requirement for c in plan.cases],
+                                     "demo", plan=plan, variant="counter")
         if body.mode == "demo":
             plan = demo_plan()
             return workbench.enqueue(
@@ -221,7 +234,7 @@ def create_app(root: Path, port: int = 8767, demo_port: int = 8768) -> FastAPI:
                 raise WorkbenchError("请先运行 setup-model.cmd 配置模型服务")
         except WorkbenchError as exc:
             raise HTTPException(422, str(exc)) from None
-        return workbench.enqueue(target, requirements, body.mode, model=model, explore=body.explore)
+        return workbench.enqueue(target, requirements, body.mode, model=model, explore=body.explore, workflow=body.workflow)
 
     @app.get("/api/runs/{run_id}")
     async def status(run_id: str):
@@ -236,6 +249,13 @@ def create_app(root: Path, port: int = 8767, demo_port: int = 8768) -> FastAPI:
         if not await workbench.stop(run_id):
             raise HTTPException(409, "该任务已结束或没有在运行")
         return {"id": run_id}
+
+    @app.post("/api/runs/{run_id}/revise", status_code=201)
+    async def revise(run_id: str, body: RevisionRequest):
+        try:
+            return propose(workbench.results, run_id, body.sha256, body.selected).data
+        except WorkbenchError as exc:
+            raise HTTPException(409, str(exc)) from None
 
     @app.post("/api/runs/{run_id}/replay", status_code=202)
     async def replay(run_id: str, body: ReplayRequest):
@@ -256,6 +276,8 @@ def create_app(root: Path, port: int = 8767, demo_port: int = 8768) -> FastAPI:
             variant = None
         elif record["variant"]:
             variant = body.variant or record["variant"]
+            if (variant in {"broken", "fixed"}) != (record["variant"] in {"broken", "fixed"}):
+                raise HTTPException(422, "请在同一个应用内切换版本")
             target = workbench.demo_target(variant)
         else:
             target = workbench.check_target(Target.model_validate(record["target"]))

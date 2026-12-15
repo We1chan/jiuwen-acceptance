@@ -39,8 +39,8 @@ let generation = 0;
 let submitting = false;
 
 const running = (record) => Boolean(record) && ["queued", "running"].includes(record.state);
-const variantName = (variant) => (variant === "fixed" ? "修复版" : "交付版");
-const runTitle = (record) => MODES[record.mode] + (record.variant ? " · " + variantName(record.variant) : "");
+const variantName = (v) => ({broken:"交付版",fixed:"修复版",counter:"计数注错版",normal:"TodoMVC 原版"})[v];
+const runTitle = (record) => (record.mode === "demo" && record.variant === "counter" ? "漏检实验" : MODES[record.mode]) + (record.variant ? " · " + variantName(record.variant) : "");
 const artifact = (record, path) => "/api/runs/" + record.id + "/files/" + path;
 const caseCount = (summary) => Object.values(summary).reduce((sum, value) => sum + value, 0);
 
@@ -169,6 +169,7 @@ function updateControls() {
     else if (lines > 12) blocker = "需求最多 12 条";
   }
   const busy = submitting || running(current);
+  $("counter-lab").disabled = busy || !config;
   startButton.disabled = Boolean(blocker) || busy;
   if (busy) startButton.replaceChildren(spinner(), submitting ? "正在提交" : "验收进行中");
   else if (mode === "demo") startButton.replaceChildren(icon("play"), "开始验收");
@@ -274,6 +275,8 @@ function renderVerdict(record) {
     description = `${total} 条需求中 ${summary.passed} 条通过` + ["failed", "error", "not_run"]
       .filter((key) => summary[key]).map((key) => `，${summary[key]} 条${STATUS[key]}`).join("");
   }
+  if (record.review?.findings.length && record.verdict === "passed")
+    description += "。仍有 " + record.review.findings.length + " 项断言风险待核对";
   const meter = h("div", { class: "meter", role: "img",
     "aria-label": Object.entries(STATUS).map(([key, name]) => name + " " + summary[key]).join("，") });
   for (const key of Object.keys(STATUS)) {
@@ -296,6 +299,8 @@ function renderVerdict(record) {
 }
 
 function renderComparison(record, source) {
+  if (source?.state === "planned" && source.plan_sha256 === record.plan_sha256)
+    return h("div",{class:"compare",text:"按已确认的计划执行 · SHA-256 一致"});
   if (!source?.plan_sha256 || source.plan_sha256 !== record.plan_sha256) return null;
   const before = new Map(source.cases.map((item) => [item.id, item.status]));
   const changes = record.cases.filter((item) => before.has(item.id) && before.get(item.id) !== item.status);
@@ -314,12 +319,19 @@ function renderActions(record) {
   if (record.plan_sha256) {
     const planned = record.state === "planned";
     const toFixed = record.variant === "broken" && !planned;
+    if (record.variant === "counter" && !planned)
+      items.push(actionButton("在原版复验", () => replay(record, {variant:"normal"}), "replay", "button primary"));
     const label = planned ? "执行此计划" : toFixed ? "在修复版复验" : "原样复验";
     const style = planned || toFixed || record.verdict !== "passed" ? "button primary" : "button";
     items.push(actionButton(label, () => replay(record, toFixed ? { variant: "fixed" } : {}),
       planned ? "play" : "replay", style));
   }
   const archived = record.stages.report.status === "done";
+  if (archived && record.review && (record.summary.failed || record.summary.error)) {
+    const issue = link("导出缺陷单", artifact(record, "issues.md"), "download", {newTab:false});
+    issue.download = "issue-" + record.id + ".md";
+    items.push(issue);
+  }
   if (archived) items.push(link("查看报告", artifact(record, "report.html"), "external"));
   if (record.plan_sha256) items.push(link("验收计划", artifact(record, "plan.json"), "file"));
   if (archived) items.push(link("下载证据包", "/api/runs/" + record.id + "/bundle", "download", { newTab: false }));
@@ -381,6 +393,7 @@ function renderSteps(record, entry, planned) {
         h("div", { class: "step-line" }, h("span", { class: "step-title", text: step.label }),
           step.locator && h("code", { class: "target", text: describeLocator(step.locator) })),
         h("div", { class: "step-values" }, stepValues(step)),
+        !planned && stepCompare(record, step),
         step.message && step.status !== "passed" && h("div", { class: "step-msg", text: step.message })),
       side);
   }));
@@ -460,10 +473,10 @@ function render(record, source = null) {
   renderHeader(record);
   const output = $("run-output");
   if (!record) output.replaceChildren(renderEmpty());
-  else if (running(record)) output.replaceChildren(renderProgress(record), ...renderCases(record));
+  else if (running(record)) output.replaceChildren(...[renderProgress(record), liveView(record), ...renderCases(record)].filter(Boolean));
   else {
     output.replaceChildren(...[
-      renderVerdict(record), renderComparison(record, source), renderActions(record), ...renderCases(record),
+      renderVerdict(record), renderComparison(record, source), renderActions(record), ...reviewPanel(record), ...renderCases(record),
       renderDetails(record),
     ].filter(Boolean));
   }
@@ -587,6 +600,7 @@ function replay(record, options) {
 
 /* Events */
 
+$("counter-lab").addEventListener("click", () => submit("/api/runs", {mode:"counter"}));
 $("demo-tab").addEventListener("click", () => setMode("demo"));
 $("custom-tab").addEventListener("click", () => setMode("custom"));
 for (const [tab, other] of [[$("demo-tab"), $("custom-tab")], [$("custom-tab"), $("demo-tab")]]) {
@@ -606,7 +620,7 @@ form.addEventListener("submit", (event) => {
   if (startButton.disabled) return;
   const body = mode === "demo" ? { mode: "demo", variant: activeVariant() } : {
     mode: "plan", target: { base_url: $("base-url").value.trim(), start_path: $("start-path").value.trim() || "/" },
-    requirements: requirements.value, explore: $("explore").checked,
+    workflow: $("workflow").checked, requirements: requirements.value, explore: $("explore").checked,
   };
   submit("/api/runs", body);
 });
@@ -632,6 +646,8 @@ async function boot() {
   updateControls();
   config = await api("/api/config");
   $("version").textContent = "v" + config.version;
+  $("workflow").disabled = !config.workflow_available;
+  if (!config.workflow_available) $("flow-note").textContent = "运行 install-jiuwenswarm.cmd 后可用";
   renderModelState();
   const demoLines = config.demo_requirements.split(/\r?\n/).filter((line) => line.trim());
   $("demo-count").textContent = demoLines.length + " 条";

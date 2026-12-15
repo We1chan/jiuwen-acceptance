@@ -92,6 +92,31 @@ class WorkbenchApiTests(unittest.TestCase):
             time.sleep(0.2)
         self.fail("run did not finish")
 
+    def test_counterexample_review_replay_and_clean_control(self):
+        data = self.wait(self.post("/api/runs", {"mode": "counter"}).json()["id"])
+        route = "/api/runs/" + data["id"]
+        self.assertEqual(data["summary"]["passed"], 5)
+        self.assertEqual(data["cases"][1]["steps"][5]["actual"], "10 items left")
+        self.assertEqual(self.post(route + "/replay", {"variant": "fixed"}).status_code, 422)
+        self.assertEqual(self.post(route + "/revise", {
+            "sha256": "0" * 64, "selected": ["R2.6.substring"],
+        }).status_code, 409)
+        draft = self.post(route + "/revise", {
+            "sha256": data["plan_sha256"], "selected": ["R2.6.substring"],
+        }).json()
+        self.assertEqual(draft["state"], "planned")
+        self.assertNotEqual(draft["plan_sha256"], data["plan_sha256"])
+        first = self.wait(self.post("/api/runs/" + draft["id"] + "/replay", {}).json()["id"])
+        self.assertEqual(first["summary"]["failed"], 1)
+        self.assertEqual(first["cases"][1]["status"], "failed")
+        prefix = "/api/runs/" + first["id"]
+        for name in ["issues.md", "review.json", first["cases"][1]["steps"][0]["before"]]:
+            self.assertEqual(self.client.get(prefix + "/files/" + name).status_code, 200)
+        second = self.wait(self.post(prefix + "/replay", {"variant": "normal"}).json()["id"])
+        self.assertEqual(second["summary"]["passed"], 5)
+        self.assertEqual(second["plan_sha256"], first["plan_sha256"])
+        self.assertEqual(second["model_calls"], [])
+
     def test_requests_need_the_local_host_token_and_origin(self):
         self.assertEqual(self.client.get("/", headers={"Host": "attacker.test"}).status_code, 400)
         self.assertEqual(self.client.post("/api/runs", json={"mode": "demo"}).status_code, 403)

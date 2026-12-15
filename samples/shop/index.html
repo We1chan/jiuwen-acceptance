@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>岸边文具 · 测试订单</title>
+<style>
+*{box-sizing:border-box}body{margin:8vh auto;padding:0 28px;max-width:940px;background:#f6f5f0;color:#213933;font:18px/1.6 "Microsoft YaHei",sans-serif}
+header,section,footer,article{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+article{flex:1;min-width:220px;border-radius:16px;background:#fff;padding:25px;box-shadow:0 5px 15px #24473808}
+button,select{background:#156450;color:white;border:none;border-radius:8px;padding:12px 18px;font:inherit;cursor:pointer}
+button:disabled{opacity:.38}h1{font-size:32px}strong{font-size:24px}small{color:#526c61}footer{margin-top:28px}
+aside{background:#e5eee5;border-radius:16px;padding:24px;margin:22px 0}#amount{font-size:42px}#status{color:#ae4f22}
+</style>
+<header><h1>岸边文具</h1><small>本机测试店铺 · 不产生支付或发货</small></header>
+<section>
+<article><strong>方格笔记本</strong><span>12.50 元</span><button id="book">加一本笔记本</button></article>
+<article><strong>中性笔</strong><span>5.00 元</span><button id="pen">加一支笔</button></article>
+</section>
+<aside>
+<header><strong>购物车</strong><b id="count" aria-label="商品数量"></b></header>
+<p id="lines" aria-label="商品明细"></p>
+<section><button id="less">减一本笔记本</button><button id="clear">清空购物车</button><button id="coupon">满 20 减 3</button></section>
+</aside>
+<header><b id="amount" aria-label="应付金额"></b><span id="discount" aria-label="优惠状态"></span><button id="place">模拟下单</button></header>
+<footer><strong>订单记录</strong><b id="status" aria-label="订单状态"></b>
+<select aria-label="订单筛选" id="filter"><option>全部</option><option>待发货</option><option>已取消</option></select>
+<button id="cancel">取消订单</button></footer>
+<p id="order"></p>
+<script src="cart.min.js"></script>
+<script src="shop.js"></script>
+</html>

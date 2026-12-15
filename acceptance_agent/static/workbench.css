@@ -344,3 +344,32 @@ textarea.input { min-height: 132px; max-height: 60vh; line-height: 1.65; resize:
   *, *::before, *::after { transition: none !important; }
   .spinner { animation-duration: 2.4s; }
 }
+
+.lab-button,.insight,.live-view{background:var(--surface-2);color:var(--text);border:1px solid var(--border);border-radius:12px;padding:14px 16px}
+.lab-button{width:100%;text-align:left;cursor:pointer;background:var(--brand-wash);border-color:var(--brand-line);color:var(--brand-text);font:inherit}
+.lab-button span,.negative{display:block;font-size:13px;color:var(--muted);margin-top:4px}
+.lab-button:hover{border-color:var(--brand)}
+.lab-button:disabled{opacity:.6;cursor:wait}
+.insight,.live-view{margin:14px 0;overflow-wrap:anywhere}
+.insight summary,.step-compare summary{cursor:pointer;color:var(--brand-text);font-weight:600}
+.insight summary span{float:right;font-weight:500}
+.insight summary .risk-count{color:var(--error)}
+.insight p{margin:12px 0 0}
+.insight small{color:var(--muted);display:block;font-size:13px}
+.matrix-row{display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px;margin-top:12px;border-top:1px solid var(--border);padding-top:12px}
+.matrix-row>b{color:var(--brand-text);font-family:var(--mono)}
+.assertions,.run-metrics,.decision{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.assertion{margin-top:6px;font-size:12px;border-radius:5px;background:var(--surface-3);padding:3px 7px;color:var(--muted)}
+.assertion.tone-failed{color:var(--failed);background:var(--failed-wash)}
+.assertion.tone-passed{color:var(--passed);background:var(--passed-wash)}
+.decision{justify-content:space-between;margin-top:14px}
+.risk,.advice{display:grid;gap:3px;margin-top:9px;padding:9px 12px;border-radius:8px;background:var(--error-wash);color:var(--error);font-size:13px}
+.risk label{font-weight:600;cursor:pointer}
+.risk input{accent-color:var(--brand);vertical-align:middle}
+.run-metrics{font-size:13px;gap:16px;color:var(--muted);margin:12px 0}
+.run-metrics code{margin-left:auto}
+.live-view a,.step-compare a{display:block;color:var(--muted);font-size:13px}
+.live-view img,.step-compare img{display:block;background:white;border-radius:6px;border:1px solid var(--border);width:100%;max-height:320px;object-fit:contain;margin-top:6px}
+.step-compare{margin-top:5px;font-size:12px}
+.step-compare>div{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:6px 0}
+@media(max-width:600px){.step-compare>div{grid-template-columns:1fr}.run-metrics code{margin-left:0}.insight summary span{float:none;display:block}}

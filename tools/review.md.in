@@ -1,37 +1,25 @@
 # Jiuwen Acceptance
 
-**我们两个真厉害队　韦祺振　Coding 方向　v0.3.1**
+**我们两个真厉害队　韦祺振　Coding 方向　v0.4.0**
 
-[GitHub 源码仓库](https://github.com/We1chan/jiuwen-acceptance)　·　[本次评审固定版本](https://github.com/We1chan/jiuwen-acceptance/tree/{{REVISION}})　·　[下载该版源码](https://github.com/We1chan/jiuwen-acceptance/archive/{{REVISION}}.zip)
+[GitHub 项目](https://github.com/We1chan/jiuwen-acceptance)　[评审固定版本](https://github.com/We1chan/jiuwen-acceptance/tree/{{REVISION}})　[下载该版本](https://github.com/We1chan/jiuwen-acceptance/archive/{{REVISION}}.zip)
 
-验收人用中文描述预期行为，Jiuwen Acceptance 把需求变成可审阅的计划。浏览器实际执行每一步，并把失败时的预期、实测和截图放在一起。开发者修复问题后，可以用原计划检查修复是否生效。
+## 先看一次漏检
 
-## 先看一个可复核的例子
+打开 [2 分 40 秒演示](demo/demo_video.mp4)。任务全部勾选，页面显示还剩 10 项，验收却通过了。原计划只检查是否包含 0 items left。工作台用反例提示可能漏检，人确认后另存精确匹配计划。原页面马上报出 R2 错误，在正常页上复用新计划则通过 5/5。
 
-1. 观看 [2 分 17 秒演示视频](demo/demo_video.mp4)。片中压缩了网页会话的模型等待时间，命令行回复为节选。原始运行编号和结果可在证据索引逐项核对。
-2. 打开[运行证据索引](docs/evidence/index.html)，点击第一行的 [交付版报告](docs/evidence/20261210T104534-3699f9150f/report.html)。R4 第 5 步检查刷新后的任务，预期可见，实测不可见。
-3. 对照[修复版报告](docs/evidence/20261210T104541-0b291503f3/report.html)。两次计划摘要一致，通过数从 4/5 变成 5/5。
-4. 查看[第三方应用的缺陷报告](docs/evidence/20261126T170127-114f295604/report.html)。这里 R4 检查清除已完成任务，预期剩 1 条，实测 0 条。看板使用预置计划，TodoMVC 用例由 DeepSeek 根据页面生成。
+[原计划漏检](docs/evidence/20261215T032855-1f6ab835c9/report.html)　[修订后检出](docs/evidence/20261215T032911-fbcb6d1318/report.html)　[正常版复验](docs/evidence/20261215T032927-9fd6cd1a1d/report.html)　[缺陷单](docs/evidence/20261215T032911-fbcb6d1318/issues.md)
 
-## 本机运行
+## 两条体验路径
 
-在 Windows 10/11 上安装 [uv](https://docs.astral.sh/uv/getting-started/installation/)，下载上方固定版本并解压。进入含 `pyproject.toml` 的源码目录，依次双击 `install-acceptance.cmd` 和 `start-acceptance.cmd`。打开 [本机工作台](http://127.0.0.1:8767/)，用示例看板的交付版开始验收，然后选择「在修复版复验」。此路径无需 API Key。
+1. 下载上方固定源码。在 Windows 上运行 install-acceptance.cmd 和 start-acceptance.cmd，点「试一次漏检实验」。在 R2 勾选第 6 步，另存、执行、在原版复验。无需密钥。另可点「开始验收」复现看板刷新缺陷。
+2. 依次运行 install-jiuwenswarm.cmd、configure-deepseek.cmd 和 start-jiuwenswarm.cmd。用自有密钥，在项目根目录运行 `.\.swarm-venv\Scripts\python.exe -X utf8 tools\workflow_demo.py`，体验真实模型规划、复核和浏览器执行。也可在工作台选择「本地项目」与「联合审查」。模型服务按账户计费。只对允许操作和向模型发送页面摘要的测试项目使用。
 
-体验 JiuwenSwarm 对话或自定义项目规划时，请按[部署说明](docs/deployment.md)在本机配置自己的 DeepSeek API Key，模型调用会消耗服务商额度。需要联网安装依赖，项目本身在本机运行。
+## 答辩与复核入口
 
-## 评审材料
+- [答辩 PPT](presentation/defense.pptx)　[技术报告](docs/technical_report.pdf)　[架构图](docs/images/architecture.png)　[架构说明](docs/architecture.md)　[部署手册](docs/deployment.md)　[技术方案](docs/technical_solution.md)
+- [主要运行记录](docs/evidence/index.html) 含本版录屏、真实命令行 MCP、模型规划对照及注明日期的历史记录。视频压缩等待时间，新增解说使用系统合成语音，12 月 10 日的对话片段保留团队原声。
+- [模型原始用例](docs/model-control/index.html) 由 3/6 提高到 4/6。[扩展固定样本](docs/benchmark/index.html) 由 17/24 提高到 24/24。后者含人工设计的弱断言。样本重叠，各自统计。点击任一结果查看对应截图。
+- [连续运行记录](docs/stability.md)　[事件明细](docs/stability.jsonl)　[生态使用与贡献](ecosystem/ecosystem_report.md)　[上游合入提交](https://github.com/openJiuwen-ai/jiuwenswarm/commit/67881149e37e6528991239ea6b3284eea6ae68ee)
 
-| 材料 | 入口 |
-| --- | --- |
-| 答辩与演示 | [答辩 PPT](presentation/defense.pptx)、[演示视频](demo/demo_video.mp4) |
-| 技术实现 | [技术报告 PDF](docs/technical_report.pdf)、[系统架构](docs/architecture.md)、[核心方案](docs/technical_solution.md) |
-| 使用和贡献 | [生态使用与贡献说明](ecosystem/ecosystem_report.md)、[技能源码](https://github.com/We1chan/jiuwen-acceptance/tree/{{REVISION}}/skills/project-acceptance)、[JiuwenSwarm PR #14077](https://github.com/openJiuwen-ai/jiuwenswarm/pull/14077)、[上游合入提交 67881149](https://github.com/openJiuwen-ai/jiuwenswarm/commit/67881149e37e6528991239ea6b3284eea6ae68ee) |
-| 复现和验证 | [本机部署](docs/deployment.md)、[30 分钟连续运行记录](docs/stability.md)、[11 组离线证据](docs/evidence/index.html)、[整包校验清单](SHA256SUMS.txt) |
-
-## 怎样核对证据
-
-解压后可直接在浏览器打开 `docs/evidence/index.html`。每组包含原始计划、结果 JSON 和逐步截图。原始轨迹可能包含目标页面资源及机器路径，因此仅留在本机。报告副本移除了轨迹下载链接，并重新生成副本清单。原始结果中的 `trace` 字段保留了运行时的相对路径。自己运行项目时仍会生成完整轨迹。
-
-在源码目录执行 `uv run --locked python -m acceptance_agent verify "评审包解压目录\docs\evidence\20261210T104534-3699f9150f"` 可检查示例报告的文件集合及 SHA-256。整包清单覆盖除清单自身以外的所有文件。
-
-固定版本的 Git 提交号为 `{{REVISION}}`。
+解压后访问本地相对链接。离线副本保留逐步截图、计划与结果，剔除可能包含页面源码的 Trace。SHA256SUMS.txt 覆盖包内其余文件。源码通过上方仓库链接提供。

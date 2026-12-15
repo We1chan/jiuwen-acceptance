@@ -11,7 +11,8 @@ from mcp.server.fastmcp import FastMCP
 from .demo import demo_plan, serve_demo
 from .evidence import Run
 from .planning import load_settings
-from .runner import replay_run, run_acceptance
+from .review import inspect_plan, propose
+from .runner import load_archived_plan, replay_run, run_acceptance
 from .schema import Target, WorkbenchError, parse_requirements
 
 DemoVersion = Literal["broken", "fixed"]
@@ -32,6 +33,9 @@ def _summary(run: Run) -> dict:
              ), None)}
             for case in result["cases"]
         ],
+        "plan": (load_archived_plan(run.path.parent, result["id"])[1].model_dump(exclude_none=True)
+                 if result["state"] == "planned" else None),
+        "review": result.get("review"), "workflow": result.get("workflow"),
         "report": str(run.path / "report.html") if (run.path / "report.html").is_file() else None,
         "result": str(run.path / "result.json"),
     }
@@ -53,7 +57,8 @@ def create_server(root: Path) -> FastMCP:
         return _summary(run)
 
     @server.tool(structured_output=True)
-    async def acceptance_preview(base_url: str, requirements: list[str], start_path: str = "/") -> dict[str, Any]:
+    async def acceptance_preview(base_url: str, requirements: list[str], start_path: str = "/",
+                                 workflow: bool = False, explore: bool = False) -> dict[str, Any]:
         """观察用户指定的本机测试项目，生成待审阅的计划。每项是一条中文功能需求。"""
         target = Target(base_url=base_url, start_path=start_path)
         items = parse_requirements("\n".join(requirements))
@@ -61,13 +66,24 @@ def create_server(root: Path) -> FastMCP:
         if model is None:
             raise WorkbenchError("请先为 Jiuwen Acceptance 配置规划模型，内置看板仍可直接运行")
         run = Run(runs, target, items, "plan")
-        await run_acceptance(run, target, items, model=model, preview=True)
+        await run_acceptance(run, target, items, model=model, preview=True, workflow=workflow, explore=explore)
         return _summary(run)
 
     @server.tool(structured_output=True)
-    async def acceptance_replay(run_id: str, variant: DemoVersion | None = None) -> dict[str, Any]:
+    async def acceptance_replay(run_id: str, variant: Literal["broken", "fixed", "normal", "counter"] | None = None) -> dict[str, Any]:
         """执行已审阅的计划或复验已有任务。内置看板可以指定 fixed，复用原计划核对修复结果。"""
         return _summary(await replay_run(runs, run_id, variant))
+
+    @server.tool(structured_output=True)
+    async def acceptance_review(run_id: str) -> dict[str, Any]:
+        """只读审查归档计划，返回需求矩阵、反例、可采纳项和原始摘要。"""
+        source, plan = load_archived_plan(runs, run_id)
+        return {"sha256": source["plan_sha256"], **inspect_plan(plan)}
+
+    @server.tool(structured_output=True)
+    async def acceptance_revise(run_id: str, sha256: str, selected: list[str]) -> dict[str, Any]:
+        """用户确认后以选择的建议生成独立计划，等待用户同意再执行。"""
+        return _summary(propose(runs, run_id, sha256, selected))
 
     return server
 

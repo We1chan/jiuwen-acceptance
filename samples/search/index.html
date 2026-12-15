@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><title>资料检索测试页</title>
+<style>
+body{font:18px/1.6 "Microsoft YaHei",sans-serif;background:#edf3ff;color:#162c55;max-width:830px;margin:8vh auto}
+section{background:white;border-radius:20px;padding:32px}input,select,button{padding:12px 17px;border:1px solid #bbcbe0;border-radius:8px;font:inherit}
+button{background:#254bc6;color:white}strong{font-size:28px;margin-right:36px}small{color:#61759a}
+li{padding:6px 14px;background:#f0f6ff;list-style:none;margin:4px 0}ul{padding:0}
+</style>
+<h1>资料检索</h1>
+<section>
+<p><small id="engine">本机合成资料 · 独立测试库</small></p>
+<form><input id="query" aria-label="关键词" placeholder="搜索合成资料">
+<select id="mode" aria-label="查找方式"><option value="keyword">关键词</option><option value="filename">文件名</option></select>
+<button id="search">搜索</button> <button id="reset" type="button">重置</button></form>
+<p><strong id="count">0 条</strong><span id="state">等待查询</span></p>
+<ul id="results"></ul><span id="first"></span>
+</section><script src="search.js"></script></html>

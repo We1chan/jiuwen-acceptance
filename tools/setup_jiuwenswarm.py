@@ -94,7 +94,7 @@ def configure(key: str | None = None) -> None:
     model_temp.replace(MODEL_CONFIG)
     subprocess.run([
         sys.executable, "-X", "utf8", str(ROOT / "tools" / "install_swarm_skill.py"),
-        "--skills-dir", str(PROFILE / "agent" / "workspace" / "skills"),
+        "--skills-dir", str(PROFILE / "agent" / "workspace" / "skills"), "--replace",
     ], check=True)
 
 

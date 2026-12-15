@@ -141,6 +141,9 @@ async def _execute_case(browser: Browser, target: Target, plan_case, case: dict,
             case["message"] = friendly_error(exc)
             await _save_screenshot(page, directory / "start.png")
         else:
+            initial = directory / "start.png"
+            if await _save_screenshot(page, initial):
+                case["initial"] = initial.relative_to(run.path).as_posix()
             for i, (step, item) in enumerate(zip(plan_case.steps, case["steps"], strict=True), 1):
                 try:
                     item["status"], item["actual"] = await _execute_step(page, target, step)
@@ -151,6 +154,7 @@ async def _execute_case(browser: Browser, target: Target, plan_case, case: dict,
                     item["message"] = friendly_error(exc)
                 image = directory / f"step-{i:02}.png"
                 if await _save_screenshot(page, image):
+                    item["before"] = case.get("initial") if i == 1 else case["steps"][i - 2]["screenshot"]
                     item["screenshot"] = image.relative_to(run.path).as_posix()
                 else:
                     item["status"] = "error"
@@ -185,7 +189,7 @@ async def _execute_case(browser: Browser, target: Target, plan_case, case: dict,
 
 async def _plan_for_target(
     browser: Browser, target: Target, requirements: list[Requirement], run: Run,
-    model: ModelSettings, explore: bool,
+    model: ModelSettings, explore: bool, workflow: bool,
 ) -> Plan:
     planner = Planner(model, run.data["model_calls"])
     run.stage("observe", "active", "读取页面结构和业务控件")
@@ -211,13 +215,16 @@ async def _plan_for_target(
         await context.close()
     run.stage("plan", "active", "按每批两条需求生成并校验计划")
     # Exploration leaves sample data behind; tell the planner what a fresh case actually starts from.
+    if workflow:
+        from .workflow import run_graph
+        return await run_graph(planner, requirements, snapshot, initial if snapshot is not initial else None, run)
     return await generate_plan(planner, requirements, snapshot, start=initial if snapshot is not initial else None)
 
 
 async def run_acceptance(
     run: Run, target: Target, requirements: list[Requirement], *,
     plan: Plan | None = None, model: ModelSettings | None = None, preview: bool = False,
-    explore: bool = False, headed: bool = False,
+    explore: bool = False, headed: bool = False, workflow: bool = False,
 ) -> dict:
     run.data["state"] = "running"
     run.persist()
@@ -229,7 +236,7 @@ async def run_acceptance(
                 if plan is None:
                     if model is None:
                         raise WorkbenchError("请先配置兼容 Chat Completions 的模型服务")
-                    plan = await _plan_for_target(browser, target, requirements, run, model, explore)
+                    plan = await _plan_for_target(browser, target, requirements, run, model, explore, workflow)
                     run.stage("plan", "done", "计划通过结构和覆盖校验")
                 else:
                     run.stage("observe", "skipped", "使用已有验收计划")
@@ -283,7 +290,13 @@ async def replay_run(runs: Path, run_id: str, variant: str | None = None, *, hea
     requirements = [case.requirement for case in plan.cases]
     if result["variant"]:
         variant = variant or result["variant"]
-        if variant not in {"broken", "fixed"}:
+        if result["variant"] in {"counter", "normal"} and variant in {"counter", "normal"}:
+            with serve_demo() as origin:
+                target = Target(base_url=origin, start_path=f"/{variant}/index.html")
+                run = Run(runs, target, requirements, "replay", source_id=run_id, variant=variant)
+                await run_acceptance(run, target, requirements, plan=plan, headed=headed)
+            return run
+        if variant not in {"broken", "fixed"} or result["variant"] not in {"broken", "fixed"}:
             raise WorkbenchError("内置看板只有交付版 broken 和修复版 fixed")
         # The board only lives for the duration of this replay, as it does for acceptance_demo.
         with serve_demo() as origin:

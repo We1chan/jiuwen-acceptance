@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from contextlib import contextmanager
 from functools import lru_cache
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -68,13 +69,45 @@ def demo_plan() -> Plan:
     ])
 
 
+SAMPLES = Path(__file__).resolve().with_name("bundled")
+if not SAMPLES.is_dir():
+    SAMPLES = Path(__file__).resolve().parents[1] / "samples"
+
+
+def counter_plan():
+    return Plan.model_validate_json((SAMPLES / "todomvc-plan.json").read_bytes())
+
+
+def sample_asset(path: str):
+    match = re.fullmatch(r"/(counter|normal)/([a-z-]+\.(?:html|css|js))", path)
+    if not match:
+        return None
+    mode, name = match.groups()
+    file = SAMPLES / "todomvc" / name
+    if not file.is_file() or file.is_symlink():
+        return None
+    body = file.read_bytes()
+    if mode == "counter" and name == "template.js":
+        body = body.replace(b"${activeTodos}", b"${activeTodos === 0 ? 10 : activeTodos}", 1)
+    mime = {".js": "text/javascript", ".css": "text/css", ".html": "text/html"}[file.suffix]
+    return body, mime + "; charset=utf-8"
+
+
+class LocalServer(ThreadingHTTPServer):
+    # One navigation can request CSS, JS and images concurrently on Windows.
+    request_queue_size = 64
+
+
 class _DemoHandler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:
         if self.headers.get("Host") != f"127.0.0.1:{self.server.server_port}":
             self.send_error(400)
             return
         path = urlsplit(self.path).path
-        if path in {"/", "/broken", "/fixed"}:
+        sample = sample_asset(path)
+        if sample:
+            data, mime = sample
+        elif path in {"/", "/broken", "/fixed"}:
             name, mime = "index.html", "text/html; charset=utf-8"
         elif path == "/board.js":
             name, mime = "board.js", "text/javascript; charset=utf-8"
@@ -83,7 +116,8 @@ class _DemoHandler(BaseHTTPRequestHandler):
         else:
             self.send_error(404)
             return
-        data = (ASSETS / name).read_bytes()
+        if not sample:
+            data = (ASSETS / name).read_bytes()
         self.send_response(200)
         self.send_header("Content-Type", mime)
         self.send_header("Content-Length", str(len(data)))
@@ -98,7 +132,7 @@ class _DemoHandler(BaseHTTPRequestHandler):
 
 @contextmanager
 def serve_demo(port: int = 0):
-    with ThreadingHTTPServer(("127.0.0.1", port), _DemoHandler) as server:
+    with LocalServer(("127.0.0.1", port), _DemoHandler) as server:
         thread = Thread(target=server.serve_forever, kwargs={"poll_interval": 0.1}, daemon=True)
         thread.start()
         try:

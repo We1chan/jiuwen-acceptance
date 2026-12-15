@@ -19,7 +19,7 @@ class SwarmToolsTests(unittest.IsolatedAsyncioTestCase):
                 await session.initialize()
                 tools = (await session.list_tools()).tools
                 self.assertEqual({tool.name for tool in tools}, {
-                    "acceptance_demo", "acceptance_preview", "acceptance_replay",
+                    "acceptance_demo", "acceptance_preview", "acceptance_replay", "acceptance_review", "acceptance_revise",
                 })
                 first = await session.call_tool("acceptance_demo", {"variant": "broken"})
                 self.assertFalse(first.isError, first)
@@ -34,6 +34,9 @@ class SwarmToolsTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(fixed["summary"]["passed"], 5)
                 self.assertEqual(fixed["plan_sha256"], base["plan_sha256"])
 
+                review = await session.call_tool("acceptance_review", {"run_id": base["id"]})
+                self.assertEqual(review.structuredContent["sha256"], base["plan_sha256"])
+                self.assertEqual(len(review.structuredContent["matrix"]), 5)
                 plan = Path(fixed["result"]).with_name("plan.json")
                 plan.write_text(plan.read_text(encoding="utf-8") + "\n", encoding="utf-8")
                 changed = await session.call_tool("acceptance_replay", {"run_id": fixed["id"]})
