@@ -13,6 +13,8 @@ uv pip install --python ".swarm-venv\Scripts\python.exe" --prerelease=allow work
 if errorlevel 1 goto failed
 ".swarm-venv\Scripts\python.exe" -X utf8 tools\setup_jiuwenswarm.py
 if errorlevel 1 goto failed
+".swarm-venv\Scripts\python.exe" -X utf8 tools\web_mcp.py
+if errorlevel 1 goto failed
 echo Ready. Run start-jiuwenswarm.cmd.
 pause
 exit /b 0

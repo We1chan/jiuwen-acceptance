@@ -97,6 +97,23 @@ class WorkbenchApiTests(unittest.TestCase):
         route = "/api/runs/" + data["id"]
         self.assertEqual(data["summary"]["passed"], 5)
         self.assertEqual(data["cases"][1]["steps"][5]["actual"], "10 items left")
+        self.assertIn("weak", [r["code"] for r in data["diagnosis"]])
+        event = {"sha256": data["plan_sha256"], "key": "R2.6.substring"}
+        self.assertEqual(self.post(route + "/remember", {**event, "key": "R1.4.substring"}).status_code, 409)
+        self.assertTrue(self.post(route + "/remember", event).json()["remembered"])
+        probe = {**event, "key": "R2.6.assert_text"}
+        self.assertEqual(self.post(route + "/supplement", {**probe, "sha256": "0"*64}).status_code, 409)
+        extra = self.post(route + "/supplement", probe).json()
+        self.assertEqual((extra["state"], extra["summary"]["not_run"]), ("planned", 1))
+        self.assertEqual(extra["review"]["recalled"], ["R1.6.substring"])
+        extra_run = self.wait(self.post("/api/runs/" + extra["id"] + "/replay", {}).json()["id"])
+        self.assertEqual(extra_run["summary"]["failed"], 1)
+        self.assertIn("difference", [r["code"] for r in extra_run["diagnosis"]])
+        self.assertFalse(self.post(route + "/remember", {**event,"forget": True}).json()["remembered"])
+        clean = self.wait(self.post("/api/runs/" + extra_run["id"] + "/replay", {"variant":"normal"}).json()["id"])
+        self.assertEqual(clean["summary"]["passed"], 1)
+        self.assertEqual(clean["review"]["recalled"], [])
+        self.assertEqual(clean["plan_sha256"], extra["plan_sha256"])
         self.assertEqual(self.post(route + "/replay", {"variant": "fixed"}).status_code, 422)
         self.assertEqual(self.post(route + "/revise", {
             "sha256": "0" * 64, "selected": ["R2.6.substring"],

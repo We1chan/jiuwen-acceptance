@@ -1,0 +1,36 @@
+{
+  "server": "jiuwen_acceptance_web",
+  "tools": [
+    "acceptance_demo",
+    "acceptance_preview",
+    "acceptance_remember",
+    "acceptance_replay",
+    "acceptance_review",
+    "acceptance_revise",
+    "acceptance_supplement"
+  ],
+  "broken": {
+    "id": "20261215T150139-2f081d0769",
+    "summary": {
+      "passed": 4,
+      "failed": 1,
+      "error": 0,
+      "not_run": 0
+    },
+    "plan_sha256": "1bf8f1587bf0c3416a06594aa64f19080c99b7119b22b3b722c7c91bfbca63a2",
+    "model_calls": 0
+  },
+  "fixed": {
+    "id": "20261215T150147-7caf4ddfd5",
+    "summary": {
+      "passed": 5,
+      "failed": 0,
+      "error": 0,
+      "not_run": 0
+    },
+    "plan_sha256": "1bf8f1587bf0c3416a06594aa64f19080c99b7119b22b3b722c7c91bfbca63a2",
+    "model_calls": 0
+  },
+  "web_selector": "local",
+  "connection": "connected"
+}

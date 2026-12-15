@@ -1,0 +1,38 @@
+[
+  {
+    "lib": "dayjs",
+    "ref": "https://github.com/iamkun/dayjs/pull/3016",
+    "bug": [
+      "Y",
+      "Y"
+    ],
+    "control": [
+      "YYYY",
+      "2024"
+    ]
+  },
+  {
+    "lib": "currency.js",
+    "ref": "https://github.com/scurker/currency.js/blob/master/changelog.md#202",
+    "bug": [
+      "1000",
+      "3.34"
+    ],
+    "control": [
+      "0",
+      "0.00"
+    ]
+  },
+  {
+    "lib": "marked",
+    "ref": "https://github.com/markedjs/marked/pull/4390",
+    "bug": [
+      "*a**b**",
+      "*a<strong>b</strong>"
+    ],
+    "control": [
+      "**text**",
+      "<strong>text</strong>"
+    ]
+  }
+]

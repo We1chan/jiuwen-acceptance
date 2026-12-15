@@ -19,7 +19,7 @@ class SwarmToolsTests(unittest.IsolatedAsyncioTestCase):
                 await session.initialize()
                 tools = (await session.list_tools()).tools
                 self.assertEqual({tool.name for tool in tools}, {
-                    "acceptance_demo", "acceptance_preview", "acceptance_replay", "acceptance_review", "acceptance_revise",
+                    "acceptance_demo", "acceptance_preview", "acceptance_replay", "acceptance_review", "acceptance_revise", "acceptance_remember", "acceptance_supplement",
                 })
                 first = await session.call_tool("acceptance_demo", {"variant": "broken"})
                 self.assertFalse(first.isError, first)

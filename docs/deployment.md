@@ -41,14 +41,14 @@ uv run --locked python tools/benchmark.py --output runs/first-benchmark
 
 ## 2. 用 JiuwenSwarm 对话发起验收
 
-在同一个源码目录运行 `install-jiuwenswarm.cmd`。它安装工作台和浏览器，在单独的 `.swarm-venv` 中安装 WorkSwarm 0.2.9，注册两项技能与五个 stdio MCP 工具。项目配置位于 `.swarm-runtime`，不改动其他实例。
+在同一个源码目录运行 `install-jiuwenswarm.cmd`。它安装工作台和浏览器，在单独的 `.swarm-venv` 中安装 WorkSwarm 0.2.9，注册两项技能与七个 stdio MCP 工具。项目配置位于 `.swarm-runtime`，不改动其他实例。
 
 运行 `configure-deepseek.cmd`，在本机窗口输入自己的 DeepSeek API Key。配置程序会发起一次最小验证请求。对话和自定义规划会消耗服务商额度。项目默认使用 `https://api.deepseek.com`、`deepseek-flash`、Chat Completions。密钥留在本机 `.model.json`，不要分享这个文件或整个运行目录。
 
 运行 `start-jiuwenswarm.cmd` 后等待 [JiuwenSwarm 网页](http://127.0.0.1:5173/) 就绪。用下列任一路径体验。
 
 - **命令行会话** 另开一个窗口运行 `demo-jiuwenswarm.cmd`，观察工具返回的编号和 R4 的预期、实测。
-- **网页会话** 发送「请使用 project-acceptance 技能验收内置任务看板的交付版，用同一计划复验修复版，给出两次运行编号、失败项和计划哈希是否相同。」本次实测的网页会话通过技能调用项目命令行。
+- **网页会话** 在 MCP 选择器中勾选 `jiuwen_acceptance_web`，发送「请使用 project-acceptance 技能验收内置任务看板的交付版，用同一计划复验修复版，给出两次运行编号、失败项和计划哈希是否相同。」命令行服务 `jiuwen_acceptance` 和会话选择彼此独立。旧版网页演示用技能执行了命令行流程。新版可在项目根目录执行 `.\.swarm-venv\Scripts\python.exe -X utf8 tools/web_mcp.py --demo`，检查本地列表并通过 openJiuwen 客户端实跑两个版本。项目移动后若同名服务冲突，请先核对原注册路径再处理。
 
 要验证联合审查，可在启动 JiuwenSwarm 后于项目根目录运行以下命令。它会调用模型，在临时文具店验收购物数量和优惠金额。这个本地样例不涉及真实付款。
 

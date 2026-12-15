@@ -1,0 +1,116 @@
+[
+  {
+    "plan": "0-single.json",
+    "sha256": "9756713f86836c14a320bb6a6e19cedcd21f8a8795c97b09481761c3b5622f67",
+    "original_findings": 0,
+    "synthetic_controls": [
+      {
+        "requirement": "R1",
+        "weakened_step": 3,
+        "counterexample": null,
+        "expected": "Y"
+      },
+      {
+        "requirement": "R2",
+        "weakened_step": 3,
+        "counterexample": "12024",
+        "expected": "2024"
+      }
+    ]
+  },
+  {
+    "plan": "0-workflow.json",
+    "sha256": "c33a09abf71076de00e18131ed50c079db4c4a6abe193a39a0504127c7c92614",
+    "original_findings": 0,
+    "synthetic_controls": [
+      {
+        "requirement": "R1",
+        "weakened_step": 3,
+        "counterexample": null,
+        "expected": "Y"
+      },
+      {
+        "requirement": "R2",
+        "weakened_step": 3,
+        "counterexample": "12024",
+        "expected": "2024"
+      }
+    ]
+  },
+  {
+    "plan": "1-single.json",
+    "sha256": "06ef45101813deec90b1efceb04f5a315dec4bf26c0b6cf258dc918f7e468950",
+    "original_findings": 0,
+    "synthetic_controls": [
+      {
+        "requirement": "R1",
+        "weakened_step": 3,
+        "counterexample": "10.00",
+        "expected": "0.00"
+      },
+      {
+        "requirement": "R2",
+        "weakened_step": 3,
+        "counterexample": "13.34",
+        "expected": "3.34"
+      }
+    ]
+  },
+  {
+    "plan": "1-workflow.json",
+    "sha256": "06ef45101813deec90b1efceb04f5a315dec4bf26c0b6cf258dc918f7e468950",
+    "original_findings": 0,
+    "synthetic_controls": [
+      {
+        "requirement": "R1",
+        "weakened_step": 3,
+        "counterexample": "10.00",
+        "expected": "0.00"
+      },
+      {
+        "requirement": "R2",
+        "weakened_step": 3,
+        "counterexample": "13.34",
+        "expected": "3.34"
+      }
+    ]
+  },
+  {
+    "plan": "2-single.json",
+    "sha256": "f8d69fc37c99b698d44d03e9f7058aa50858fa5cfcc662b0e8525ece419c1eb9",
+    "original_findings": 0,
+    "synthetic_controls": [
+      {
+        "requirement": "R1",
+        "weakened_step": 3,
+        "counterexample": null,
+        "expected": "*a<strong>b</strong>"
+      },
+      {
+        "requirement": "R2",
+        "weakened_step": 3,
+        "counterexample": null,
+        "expected": "<strong>text</strong>"
+      }
+    ]
+  },
+  {
+    "plan": "2-workflow.json",
+    "sha256": "f8d69fc37c99b698d44d03e9f7058aa50858fa5cfcc662b0e8525ece419c1eb9",
+    "original_findings": 0,
+    "synthetic_controls": [
+      {
+        "requirement": "R1",
+        "weakened_step": 3,
+        "counterexample": null,
+        "expected": "*a<strong>b</strong>"
+      },
+      {
+        "requirement": "R2",
+        "weakened_step": 3,
+        "counterexample": null,
+        "expected": "<strong>text</strong>"
+      }
+    ]
+  }
+]

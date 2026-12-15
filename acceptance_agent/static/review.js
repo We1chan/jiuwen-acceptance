@@ -48,6 +48,7 @@ function reviewMatrix(record) {
         if (cb) choices.push(cb);
         return h("div", {class:"risk"},
           h("span", {}, "第 " + f.step + " 步　" + f.reason),
+          review.recalled?.includes(f.key) && h("b", {text:"同一字段有已确认的历史漏检，请优先核对。"}),
           f.counterexample && h("span", {}, "「", h("b", {text: f.counterexample}), "」也包含「", step.expected, "」"),
           cb && h("label", {}, cb, " 将此步改为完整文本匹配"));
       })));
@@ -65,6 +66,50 @@ function reviewMatrix(record) {
     rows, choices.length > 0 && h("div", {class:"decision"}, h("small", {text:"只修改勾选的断言，原记录保留。"}), action));
 }
 
+function doctorPanel(record) {
+  const rows = record.diagnosis || [];
+  const probes = Object.entries(record.review.probes || {});
+  const recalled = new Set(record.review.recalled || []);
+  const source = record.supplement;
+  const flags = record.review.findings.filter(f => f.replacement && (recalled.has(f.key) ||
+    rows.some(r => r.code === "weak" && r.requirement === f.requirement && r.step === f.step)));
+  function memory(f) {
+    const message = h("span", {role:"status"});
+    const btn = h("button", {type:"button", class:"button", onclick: async () => {
+      btn.disabled = true;
+      try {
+        const {remembered} = await api("/api/runs/" + record.id + "/remember",
+          {sha256:record.plan_sha256, key:f.key, forget:recalled.has(f.key)});
+        if (remembered) recalled.add(f.key); else recalled.delete(f.key);
+        message.textContent = remembered ? "已记录字段指纹。相同项目再次验收时会提示。" : "已移除本地提醒。";
+        render();
+      } catch (err) { showError(err.message); }
+      finally { btn.disabled = false; }
+    }});
+    function render() {
+      btn.textContent = f.requirement + " 第 " + f.step + " 步 · " +
+        (recalled.has(f.key) ? "已记住此项，取消提醒" : "确认是漏检并记住");
+    }
+    render();
+    return h("div",{class:"decision"},btn,message);
+  }
+  return [
+    source && h("div", {class:"insight"}, h("b", {text:"独立补测 · " + source.title}),
+      h("p", {}, "已保留原计划，执行前请核实新的业务假设。", h("a",{href:"#"+record.source_id,text:"查看来源"}))),
+    (rows.length || flags.length) ? h("section", {class:"insight"},
+      h("strong",{text:"诊断线索 · 不改变验收结论"}),
+      rows.map(r => h("p",{}, h("b",{text:r.requirement + (r.step ? " #" + r.step : "") + "　" + r.title}),
+        "　" + r.evidence + " " + r.advice)),
+      flags.map(memory)) : null,
+    probes.length && !source ? h("details",{class:"insight"},
+      h("summary",{}, "补充用例建议（" + probes.length + "）"),
+      h("p",{text:"每次单独生成一条补测草案。保留原操作及断言，确认后再运行。"}),
+      probes.map(([key,title]) => h("div",{class:"decision"}, h("span",{text:title}),
+        actionButton("生成待审用例",()=>submit("/api/runs/"+record.id+"/supplement",
+          {sha256:record.plan_sha256,key}),"file")))) : null
+  ];
+}
+
 function reviewPanel(record) {
   if (!record.review) return [];
   const calls = record.model_calls;
@@ -79,7 +124,7 @@ function reviewPanel(record) {
     h("span", {}, "已调整 " + revision.accepted.length + " 处断言 · ",
     h("a", {href:"#"+record.source_id,text:"查看原计划 " + revision.from_sha256.slice(0,10)})),
     h("strong",{text:"确认后再执行"}));
-  return [note, change, renderFlow(record), reviewMatrix(record)];
+  return [note, change, renderFlow(record), ...doctorPanel(record), reviewMatrix(record)];
 }
 
 function stepCompare(record, step) {

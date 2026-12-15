@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "cases": [
+    {
+      "requirement": {"id": "R1", "text": "完成最后一条任务后，剩余计数显示“0 items left”。"},
+      "steps": [{"op": "check"}, {"op": "assert_contains", "value": "0 items left"}]
+    },
+    {
+      "requirement": {"id": "R2", "text": "两本笔记本用券后，应付金额显示“22.00 元”。"},
+      "steps": [{"op": "click"}, {"op": "assert_contains", "value": "22.00 元"}]
+    },
+    {
+      "requirement": {"id": "R3", "text": "筛选后仅显示已完成的任务。"},
+      "steps": [{"op": "click"}, {"op": "assert_visible", "value": true}]
+    },
+    {
+      "requirement": {"id": "R4", "text": "保存并刷新后，状态显示“已保存”。"},
+      "steps": [{"op": "click"}, {"op": "assert_text", "value": "已保存"}, {"op": "reload"}]
+    },
+    {
+      "requirement": {"id": "R5", "text": "付款状态字段显示“paid”。"},
+      "steps": [{"op": "click"}, {"op": "assert_contains", "value": "paid"}]
+    },
+    {
+      "requirement": {"id": "R6", "text": "状态字段显示“已归档”。"},
+      "steps": [{"op": "click"}, {"op": "assert_text", "value": "已归档"}]
+    }
+  ]
+}

@@ -4,6 +4,16 @@ Jiuwen Acceptance 是一个面向本机 Web 项目的验收智能体。验收方
 
 [部署与体验](docs/deployment.md)　·　[架构图](docs/architecture.md)　·　[技术方案](docs/technical_solution.md)　·　[生态使用与贡献](ecosystem/ecosystem_report.md)　·　[JiuwenSwarm PR #14077](https://github.com/openJiuwen-ai/jiuwenswarm/pull/14077)　·　[上游合入记录](https://github.com/openJiuwen-ai/jiuwenswarm/commit/67881149e37e6528991239ea6b3284eea6ae68ee)
 
+[在线体验计数、金额和支付状态的漏检](https://jiuwen-acceptance-lab.we1chan.chatgpt.site)　[三组历史修复和模型成本实测](docs/r4/results.md)　[独立审查 Skill](ecosystem/agentic-hub/jiuwen-acceptance-reviewer/SKILL.md)
+
+在线版在浏览器中运行合成样例，可以看到包含检查为什么放过错误结果、补充检查后为什么失败，再按同一摘要复验。在线版无需安装或密钥，不读取用户项目，也不调用模型。验收真实本地项目请安装工作台。
+
+## v0.5.0 的诊断与补测
+
+工作台把定位异常、用例预期冲突和产品行为差异分开提示。选择一条补测建议后，系统保留原用例的操作与检查，另外生成一个带新断言的待审用例。例如，回车提交后输入框是否应该清空，需要由业务方确认。预览不会重做操作。执行补测会重做原步骤，请使用可重复操作的测试数据。
+
+用户可在有实际差异的通过项上点击「确认是漏检并记住」。再次审查相同目标、定位器和期望值时会出现提示，点击「已记住此项，取消提醒」即可清除。`runs/.review-history` 只以摘要命名空文件，不保留字段明文。历史提醒不会修改计划或改变判定。
+
 ## 一分钟复现一次漏检
 
 安装后启动 `start-acceptance.cmd`，点击 **试一次漏检实验**。程序在内存中替换 TodoMVC 计数显示，0 项变成 10 项。原计划仍然通过 5/5，因为 `10 items left` 包含 `0 items left`。这是受控注错，TodoMVC 原文件保持不变。
@@ -40,13 +50,13 @@ Jiuwen Acceptance 是一个面向本机 Web 项目的验收智能体。验收方
 2. 双击 `configure-deepseek.cmd`：在带遮罩和字符计数的窗口中输入 API Key。密钥先通过官方接口验证，再保存到本机的 `.model.json`，不会写进代码或运行记录。
 3. 双击 `start-jiuwenswarm.cmd`，等 [JiuwenSwarm](http://localhost:5173/) 页面打开约半分钟，服务就绪后，可以用下面两种方式演练：
    - **命令行对话，调用 MCP 工具：**双击 `demo-jiuwenswarm.cmd`。它通过 JiuwenSwarm 的命令行对话通道发出演练请求，终端里会显示 `mcp_jiuwen_acceptance_acceptance_demo` 和 `mcp_jiuwen_acceptance_acceptance_replay` 的调用过程，最后给出失败项、修复版通过数、两次运行编号和计划摘要的比对结果。
-   - **网页对话，使用技能：**在网页中输入下面这段话，智能体会按 `project-acceptance` 技能说明执行同样的验收和复验：
+   - **网页对话** 在会话的 MCP 列表中选择 `jiuwen_acceptance_web`，再输入下面这段话，智能体会按 `project-acceptance` 技能说明执行同样的验收和复验：
 
      > 请使用 project-acceptance 技能完成一次复赛演练：先验收内置任务看板的交付版，拿到运行编号后，用同一份计划在修复版上复验。按实际结果告诉我交付版的失败项、修复版通过数、两次运行编号，以及两次的计划哈希是否相同。
 
-实测发现，WorkSwarm 0.2.9 的网页会话不会加载 `config.yaml` 中注册的 MCP 服务，命令行对话会加载。所以网页里走技能说明中的命令行流程，两种方式产生的证据格式完全相同。
+WorkSwarm 0.2.9 网页会话按会话选择 MCP，命令行沿用 YAML 配置。网页工具未出现时可用技能中的本机命令。旧版录屏展示的是命令行对话路径。网页服务的自检见[部署说明](docs/deployment.md)。
 
-命令行对话可以通过 stdio MCP 调用本项目提供的五个工具。
+两个入口共用七个 stdio MCP 工具。
 
 | 工具 | 作用 |
 | --- | --- |
@@ -54,6 +64,8 @@ Jiuwen Acceptance 是一个面向本机 Web 项目的验收智能体。验收方
 | `acceptance_preview` | 观察用户指定的本机项目，按中文需求生成待审阅的计划 |
 | `acceptance_review` | 读取归档的需求矩阵、反例、建议编号和 SHA-256 |
 | `acceptance_revise` | 根据用户勾选的建议及原摘要另存待审计划，不执行 |
+| `acceptance_supplement` | 校验原摘要和候选编号，单独生成一条待确认的补测用例 |
+| `acceptance_remember` | 经用户确认后在本机记住漏检，或取消提醒 |
 | `acceptance_replay` | 按运行编号执行已审阅的计划，或在修复后用同一计划复验 |
 
 另有独立的 [计划审查技能](skills/acceptance-reviewer/SKILL.md) 和 [验收技能](skills/project-acceptance/SKILL.md)。如果要接入已有的 JiuwenSwarm 实例，可以导入这个技能目录，并添加 stdio MCP 命令 `uv run --locked python -m acceptance_agent.swarm`，工作目录设为项目根目录。
@@ -162,7 +174,7 @@ uv run --locked python -m unittest discover -s tests -v
 
 2026 年 12 月 15 日对 v0.4.0 开发版的看板路径进行了连续运行检查。同一工作台进程运行 1,810.45 秒，完成 120 次主页探测与 7 轮验收、复验。交付版每轮仅 R4 未通过，修复版每轮均为 5/5。之后调整了显示、演示服务器和导出。最终运行代码在本机工作目录和 GitHub 独立克隆中分别完成回归。未测试多用户并发。
 
-32 项回归测试覆盖以下方面，全部在本机运行，不需要模型密钥：
+35 项回归测试覆盖以下方面，全部在本机运行，不需要模型密钥：
 
 - 看板在真实浏览器中的失败与复验，以及命令行 `replay`；
 - 同源边界和代理拦截；

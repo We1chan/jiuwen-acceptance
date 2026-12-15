@@ -1,0 +1,83 @@
+{
+  "schema_version": 1,
+  "cases": [
+    {
+      "requirement": {
+        "id": "R1",
+        "text": "在输入内容中填写“0”，点击计算，计算结果字段显示“0.00”。"
+      },
+      "steps": [
+        {
+          "op": "fill",
+          "locator": {
+            "selector": {
+              "by": "role",
+              "value": "textbox",
+              "name": "输入内容"
+            }
+          },
+          "value": "0"
+        },
+        {
+          "op": "click",
+          "locator": {
+            "selector": {
+              "by": "role",
+              "value": "button",
+              "name": "计算"
+            }
+          }
+        },
+        {
+          "op": "assert_text",
+          "locator": {
+            "selector": {
+              "by": "test_id",
+              "value": "result"
+            }
+          },
+          "value": "0.00"
+        }
+      ]
+    },
+    {
+      "requirement": {
+        "id": "R2",
+        "text": "在输入内容中填写“1000”，点击计算，计算结果字段显示“3.34”。"
+      },
+      "steps": [
+        {
+          "op": "fill",
+          "locator": {
+            "selector": {
+              "by": "role",
+              "value": "textbox",
+              "name": "输入内容"
+            }
+          },
+          "value": "1000"
+        },
+        {
+          "op": "click",
+          "locator": {
+            "selector": {
+              "by": "role",
+              "value": "button",
+              "name": "计算"
+            }
+          }
+        },
+        {
+          "op": "assert_text",
+          "locator": {
+            "selector": {
+              "by": "test_id",
+              "value": "result"
+            }
+          },
+          "value": "3.34"
+        }
+      ]
+    }
+  ]
+}

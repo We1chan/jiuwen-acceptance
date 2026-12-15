@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Jiuwen Acceptance · 验收实验室</title>
+<link rel="stylesheet" href="lab.css"><script defer src="lab.js"></script>
+</head>
+<body>
+<header><div class="wrap bar">
+<b class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#244ee3"/><circle cx="18" cy="18" r="10" fill="none" stroke="white" stroke-width="3"/><path d="m25 25 7 7M13 18l4 4 7-8" fill="none" stroke="white" stroke-width="3"/></svg>Jiuwen Acceptance</b>
+<button class="plain" id="help">实验说明</button>
+</div></header>
+<main class="wrap">
+<section class="intro"><div><div class="kicker">浏览器实验室　/　漏检与复验</div>
+<h1>明明有错，为什么验收通过了？</h1>
+<p id="lead"></p></div>
+<button id="reset" class="plain">重置实验</button></section>
+<nav aria-label="测试场景"><button data-id="count">任务计数</button><button data-id="money">订单金额</button><button data-id="state">付款状态</button></nav>
+<section class="workspace">
+<article class="stage">
+<div class="bar"><h2>示例应用</h2><span id="variant"></span></div>
+<div class="canvas"><div class="app"><div class="bar"><b id="appName"></b><small>本地模拟</small></div><div id="fields"></div>
+<div class="bar result"><span id="label"></span><output id="actual"></output></div></div></div>
+<div class="bar foot"><span>可以直接操作示例，验收时会从初始状态运行。</span></div>
+</article>
+<article class="audit">
+<div class="bar"><h2>验收计划</h2><span id="stepNo"></span></div>
+<p id="goal"></p><ol id="steps"></ol>
+<div class="callout" id="note" aria-live="polite"></div>
+<button id="go" class="primary"></button>
+</article>
+</section>
+<section class="log"><div class="bar"><h2>运行记录</h2><button id="save" class="plain" disabled>导出 JSON</button></div>
+<div class="scroll"><table><thead><tr><th>运行</th><th>版本</th><th>断言</th><th>期望值</th><th>实测值</th><th>结果</th><th>计划摘要</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p id="empty">点击「执行原计划」，在这里对比三轮实测结果。</p></section>
+<footer>独立体验版 · 浏览器内执行固定场景，不访问外部项目，不调用模型。正式版使用 openJiuwen 工作流与 Playwright。</footer>
+</main>
+<dialog id="guide"><h2>怎样复现一次漏检</h2>
+<p>选择一个场景。实验会在当前页实际点击控件、读取结果字段，再按计划计算通过或失败。可先手动试用，不会发生真实支付。</p>
+<p>第一轮检查字段是否包含目标文字。确认字段应当完整匹配后，第二轮只收紧断言。第三轮用同一计划复验正常版。可通过 SHA-256 摘要核对后两轮计划是否一致。</p>
+<p>页面展示的是人为注入的错误。在线版仅演示验收原理，完整项目另提供中文需求规划、跨页面执行、补测和证据归档。切换场景或重置会清空当前记录。</p>
+<button class="primary" id="close">开始体验</button></dialog>
+</body></html>

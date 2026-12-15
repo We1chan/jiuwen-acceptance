@@ -16,6 +16,8 @@ JiuwenSwarm 实例连接 Jiuwen Acceptance MCP 后，使用以下工具。工具
 
 用户希望检查验收方法时，结合 acceptance-reviewer 技能审查计划。自定义项目启用 openJiuwen 联合审查时将 workflow 设为 true，额外的分析与复核通常各调用一次模型。仅在用户同意操作测试数据后启用 explore。对每个风险报告其需求编号和反例。用 acceptance_review 读取建议，获得确认后用 acceptance_revise 另存计划。等待用户同意执行再调用 acceptance_replay。用原计划复验时检查摘要一致。模型意见不能充当浏览器结论。
 
+网页会话选择 jiuwen_acceptance_web。避免同时加载同一项目的两个服务。工具返回的 diagnosis 是诊断线索。用户指定补测项后，调用 acceptance_supplement，传入 run_id、sha256 和 key。先展示完整草案和可能重复的写操作，等待执行确认。只有用户明确确认漏检且希望下次提醒时，调用 acceptance_remember。取消时传 forget=true。历史提示不改变结论。
+
 ## 命令行入口
 
 当前会话里没有上述 MCP 工具时，在 Jiuwen Acceptance 项目根目录用 PowerShell 运行下面的命令，效果相同。每条命令都会在标准输出打印一个 JSON 对象：`id` 是运行编号，`summary` 是逐项计数，`plan_sha256` 是计划摘要，`source_id` 是复验来源，`report` 和 `directory` 是证据路径。直接读这个 JSON 汇报，不需要另写脚本解析文件。

@@ -1,5 +1,13 @@
 # openJiuwen 生态使用与贡献说明
 
+## 新增生态贡献和复用证据
+
+- 12 月 15 日，Agentic Hub 接收了公开 Skill「验收用例漏检审查 · Jiuwen Acceptance」1.0.0，资产 ID 为 `9b35c24bc4c747a4bb60a80c725927f3`。上传回执显示已进入审核。公开详情尚未核实，可从[独立 Skill 源码](https://github.com/We1chan/jiuwen-acceptance/tree/main/ecosystem/agentic-hub/jiuwen-acceptance-reviewer)复用。无需安装验收工作台或填写密钥。
+- 技能独立读取 Day.js、currency.js、Marked 的 6 份计划，原计划无告警。12 个逐一弱化断言的合成对照中，技能给出 6 个有效反例，另外 6 个涉及回显和 HTML，未提示。详见[明细](../docs/r4/reuse.json)。这是团队在外部项目计划上的自测，未统计第三方安装或使用量。
+- [网页入口验证](../docs/r4/web.json)使用 WorkSwarm 0.2.9 的本地选择器、合并配置和 openJiuwen 的 stdio 客户端。七个工具均可发现，实跑看板从 4/5 到 5/5，摘要一致。命令行仍使用 YAML。网页会话需选中 `jiuwen_acceptance_web`，本次未通过聊天界面做端到端验证。
+- [上游草稿 PR #15933](https://github.com/openJiuwen-ai/jiuwenswarm/pull/15933) 修复 MCP 状态文件中字符串开关在 TUI 和合并列表间解释不一致的问题，关联 [Issue #15007](https://github.com/openJiuwen-ai/jiuwenswarm/issues/15007)。新增 10 项测试，修复前 8 项失败，修复后 5 个相关文件共 107 项本地测试通过。该改动保留网页端按会话选择的行为。它与 12 月 4 日已合入的修复相互独立，尚未计入合入数。
+
+
 **我们两个真厉害队　Jiuwen Acceptance　2026 年 12 月 15 日**
 
 [源码仓库](https://github.com/We1chan/jiuwen-acceptance)　·　[项目验收技能](https://github.com/We1chan/jiuwen-acceptance/tree/main/skills/project-acceptance)　·　[JiuwenSwarm 修复 PR #14077](https://github.com/openJiuwen-ai/jiuwenswarm/pull/14077)
@@ -11,7 +19,7 @@
 | 能力 | 具体接入 | 实测依据 |
 | --- | --- | --- |
 | JiuwenSwarm 命令行对话 | WorkSwarm 0.2.9 从 `config.yaml` 加载 `jiuwen_acceptance`，通过 stdio 调用 MCP 工具 | 录制时运行 `20261210T104534-3699f9150f`，复验 `20261210T104541-0b291503f3` |
-| JiuwenSwarm 网页会话 | 本次测试的网页会话未加载该 MCP 注册项，改由 `project-acceptance` 技能引导执行项目的 `demo` 和 `replay` 命令 | 录制时运行 `20261210T104708-7b9582bcfe`，复验 `20261210T104715-7a987e3370` |
+| JiuwenSwarm 网页会话 | 2026 年 12 月 10 日的历史网页会话未加载该 MCP 注册项，改由 `project-acceptance` 技能引导执行项目的 `demo` 和 `replay` 命令 | 录制时运行 `20261210T104708-7b9582bcfe`，复验 `20261210T104715-7a987e3370` |
 | openJiuwen agent-core | v0.4.0 直接使用 0.1.21 的 Workflow、WorkflowComponent、Session 和输入映射。分析输出传给规划器，规划结果和目标交给复核器 | [安装与配置脚本](https://github.com/We1chan/jiuwen-acceptance/blob/main/tools/setup_jiuwenswarm.py) |
 | 模型与浏览器 | DeepSeek Flash 负责对话和自定义任务规划。Playwright 在本机执行检查，程序判断结果 | TodoMVC 初次成功运行调用规划模型 5 次，复用既有计划时调用 0 次 |
 
@@ -21,7 +29,7 @@
 
 ## 2. 可复用资产
 
-团队将工作流写成 [project-acceptance 技能](https://github.com/We1chan/jiuwen-acceptance/blob/main/skills/project-acceptance/SKILL.md)，并实现[独立 MCP 服务](https://github.com/We1chan/jiuwen-acceptance/blob/main/acceptance_agent/swarm.py)。另提供 [acceptance-reviewer 技能](https://github.com/We1chan/jiuwen-acceptance/blob/main/skills/acceptance-reviewer/SKILL.md)。两项技能和服务均随源码交付，尚未在 Agentic Hub 单独上架。其他团队可以更换待测页面、需求及模型配置，继续使用同一套验收和复验接口。
+团队将工作流写成 [project-acceptance 技能](https://github.com/We1chan/jiuwen-acceptance/blob/main/skills/project-acceptance/SKILL.md)，并实现[独立 MCP 服务](https://github.com/We1chan/jiuwen-acceptance/blob/main/acceptance_agent/swarm.py)。另提供 [acceptance-reviewer 技能](https://github.com/We1chan/jiuwen-acceptance/blob/main/skills/acceptance-reviewer/SKILL.md)。两项集成技能和服务随源码交付。另将漏检审查能力拆为独立 Skill 上传至 Agentic Hub。其他团队可以更换待测页面、需求及模型配置，继续使用同一套验收和复验接口。
 
 | 工具 | 输入 | 使用者拿到什么 |
 | --- | --- | --- |

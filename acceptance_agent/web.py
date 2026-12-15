@@ -23,6 +23,7 @@ from .evidence import FINAL_STATES, RUN_ID, Run, digest
 from .planning import load_settings
 from .workflow import PYTHON
 from .review import propose
+from .coach import draft, remember
 from .runner import friendly_error, run_acceptance
 from .schema import Plan, StrictModel, Target, WorkbenchError, error_text, parse_requirements
 
@@ -45,6 +46,15 @@ class StartRequest(StrictModel):
 class RevisionRequest(StrictModel):
     sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
     selected: list[str] = Field(min_length=1, max_length=120)
+
+
+class ProbeRequest(StrictModel):
+    sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
+    key: str = Field(min_length=1, max_length=80)
+
+
+class HistoryRequest(ProbeRequest):
+    forget: bool = False
 
 
 class ReplayRequest(StrictModel):
@@ -249,6 +259,20 @@ def create_app(root: Path, port: int = 8767, demo_port: int = 8768) -> FastAPI:
         if not await workbench.stop(run_id):
             raise HTTPException(409, "该任务已结束或没有在运行")
         return {"id": run_id}
+
+    @app.post("/api/runs/{run_id}/supplement", status_code=201)
+    async def supplement(run_id: str, body: ProbeRequest):
+        try:
+            return draft(workbench.results, run_id, body.sha256, body.key).data
+        except WorkbenchError as exc:
+            raise HTTPException(409, str(exc)) from None
+
+    @app.post("/api/runs/{run_id}/remember")
+    async def memory(run_id: str, body: HistoryRequest):
+        try:
+            return remember(workbench.results, run_id, body.sha256, body.key, body.forget)
+        except (WorkbenchError, OSError) as exc:
+            raise HTTPException(409, friendly_error(exc)) from None
 
     @app.post("/api/runs/{run_id}/revise", status_code=201)
     async def revise(run_id: str, body: RevisionRequest):

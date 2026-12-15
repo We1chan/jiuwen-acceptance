@@ -11,6 +11,7 @@ from mcp.server.fastmcp import FastMCP
 from .demo import demo_plan, serve_demo
 from .evidence import Run
 from .planning import load_settings
+from .coach import draft, probes, recall, remember
 from .review import inspect_plan, propose
 from .runner import load_archived_plan, replay_run, run_acceptance
 from .schema import Target, WorkbenchError, parse_requirements
@@ -35,6 +36,7 @@ def _summary(run: Run) -> dict:
         ],
         "plan": (load_archived_plan(run.path.parent, result["id"])[1].model_dump(exclude_none=True)
                  if result["state"] == "planned" else None),
+        "diagnosis": result.get("diagnosis", []), "supplement": result.get("supplement"),
         "review": result.get("review"), "workflow": result.get("workflow"),
         "report": str(run.path / "report.html") if (run.path / "report.html").is_file() else None,
         "result": str(run.path / "result.json"),
@@ -78,7 +80,19 @@ def create_server(root: Path) -> FastMCP:
     async def acceptance_review(run_id: str) -> dict[str, Any]:
         """只读审查归档计划，返回需求矩阵、反例、可采纳项和原始摘要。"""
         source, plan = load_archived_plan(runs, run_id)
-        return {"sha256": source["plan_sha256"], **inspect_plan(plan)}
+        return {"sha256": source["plan_sha256"], **inspect_plan(plan),
+                "probes": {k: v[0] for k, v in probes(plan).items()},
+                "diagnosis": source.get("diagnosis", []), "recalled": recall(runs, source, plan)}
+
+    @server.tool(structured_output=True)
+    async def acceptance_supplement(run_id: str, sha256: str, key: str) -> dict[str, Any]:
+        """根据审查中选定的 probes 键创建独立补测草案，不执行。经用户审阅确认后才允许复验。"""
+        return _summary(draft(runs, run_id, sha256, key))
+
+    @server.tool(structured_output=True)
+    async def acceptance_remember(run_id: str, sha256: str, key: str, forget: bool = False) -> dict[str, Any]:
+        """用户明确核实漏检后记录该项目字段指纹。forget 为 true 时移除。不会改变计划。"""
+        return remember(runs, run_id, sha256, key, forget)
 
     @server.tool(structured_output=True)
     async def acceptance_revise(run_id: str, sha256: str, selected: list[str]) -> dict[str, Any]:

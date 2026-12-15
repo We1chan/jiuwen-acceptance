@@ -10,6 +10,7 @@ from pathlib import Path
 from uuid import uuid4
 
 from . import __version__
+from .coach import diagnose, probes, recall
 from .review import inspect_plan, issue_markdown
 from .schema import Plan, Requirement, Target
 
@@ -83,6 +84,8 @@ class Run:
         write_json(path, plan.model_dump(exclude_none=True))
         self.data["plan_sha256"] = digest(path)
         self.data["review"] = inspect_plan(plan)
+        self.data["review"]["probes"] = {k: v[0] for k, v in probes(plan).items()}
+        self.data["review"]["recalled"] = recall(self.path.parent, self.data, plan)
         write_json(self.path / "review.json", self.data["review"])
         for case, result in zip(plan.cases, self.data["cases"], strict=True):
             result["steps"] = [
@@ -96,6 +99,8 @@ class Run:
         self.persist()
 
     def finish(self, state: str, message: str = "") -> None:
+        if self.data.get("review"):
+            self.data["diagnosis"] = diagnose(self.data)
         self.data["state"] = state
         self.data["message"] = message
         self.data["finished_at"] = _now()
@@ -390,6 +395,11 @@ footer{margin-top:28px;color:var(--subtle);font-size:12px;text-align:center}
 
 
 def report_html(data: dict) -> str:
+    triage = "".join(
+        f"<p><b>{_e(d['requirement'])} · {_e(d['title'])}</b>　{_e(d['evidence'])} {_e(d['advice'])}</p>"
+        for d in data.get("diagnosis", []))
+    if triage:
+        triage = "<h2>诊断线索</h2>" + triage
     planned = data["state"] == "planned"
     url = data["target"]["base_url"] + data["target"]["start_path"]
     title = ("漏检实验" if data.get("variant") == "counter" and data["mode"] == "demo"
@@ -434,7 +444,7 @@ def report_html(data: dict) -> str:
         f"<title>验收报告 · {_e(data['id'])}</title><style>{_REPORT_CSS}</style></head><body><main>"
         f'<header><p class="brand">Jiuwen Acceptance · 验收报告</p><h1>{_e(title)}</h1>'
         f'<p class="meta">{" · ".join(_e(item) for item in meta)}</p></header>'
-        f"{_verdict_html(data)}<nav class=\"files\">{files}{source}{plan_hash}</nav>{notes}"
+        f"{_verdict_html(data)}<nav class=\"files\">{files}{source}{plan_hash}</nav>{notes}{triage}"
         f"<h2>{'验收计划' if planned else '逐条结果'}</h2>{cases}"
         f"<footer>Jiuwen Acceptance v{_e(__version__)} · 运行编号 {_e(data['id'])}</footer>"
         "</main></body></html>\n"

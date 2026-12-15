@@ -1,0 +1,392 @@
+[
+  {
+    "lib": "dayjs",
+    "bug_index": 0,
+    "preflight": [
+      [
+        "+0800",
+        "2024"
+      ],
+      [
+        "Y",
+        "2024"
+      ]
+    ],
+    "plans": {
+      "single": {
+        "calls": [
+          {
+            "phase": "规划 R1/R2",
+            "status": "收到 JSON",
+            "tokens": 1333,
+            "seconds": 2.17
+          }
+        ],
+        "runs": {
+          "original": {
+            "0": {
+              "id": "20261215T144144-8aa1da8428",
+              "sha": "9756713f86836c14a320bb6a6e19cedcd21f8a8795c97b09481761c3b5622f67",
+              "cases": [
+                "failed",
+                "passed"
+              ],
+              "state": "completed"
+            },
+            "1": {
+              "id": "20261215T144148-441b9012bf",
+              "sha": "9756713f86836c14a320bb6a6e19cedcd21f8a8795c97b09481761c3b5622f67",
+              "cases": [
+                "passed",
+                "passed"
+              ],
+              "state": "completed"
+            }
+          }
+        },
+        "seconds": 2.172,
+        "edits": []
+      },
+      "workflow": {
+        "calls": [
+          {
+            "phase": "需求分析",
+            "status": "收到 JSON",
+            "tokens": 375,
+            "seconds": 1.08
+          },
+          {
+            "phase": "规划 R1/R2",
+            "status": "收到 JSON",
+            "tokens": 1408,
+            "seconds": 1.38
+          },
+          {
+            "phase": "独立审查",
+            "status": "收到 JSON",
+            "tokens": 1281,
+            "seconds": 3.48
+          }
+        ],
+        "runs": {
+          "original": {
+            "1": {
+              "id": "20261215T144208-cb392a3425",
+              "sha": "c33a09abf71076de00e18131ed50c079db4c4a6abe193a39a0504127c7c92614",
+              "cases": [
+                "passed",
+                "passed"
+              ],
+              "state": "completed"
+            },
+            "0": {
+              "id": "20261215T144211-17763317c7",
+              "sha": "c33a09abf71076de00e18131ed50c079db4c4a6abe193a39a0504127c7c92614",
+              "cases": [
+                "failed",
+                "passed"
+              ],
+              "state": "completed"
+            }
+          }
+        },
+        "workflow": {
+          "engine": "openJiuwen",
+          "version": "0.1.21",
+          "nodes": [
+            "需求分析",
+            "用例规划",
+            "独立审查"
+          ],
+          "objectives": [
+            {
+              "id": "R1",
+              "goal": "输入内容填“Y”并点击计算后，计算结果字段显示“Y”。",
+              "negative": "结果字段显示“2024”、空值或“YYYY”，把单个 Y 误当作年份格式。"
+            },
+            {
+              "id": "R2",
+              "goal": "输入内容填“YYYY”并点击计算后，计算结果字段显示“2024”。",
+              "negative": "结果字段显示“Y”、原样“YYYY”、空值或格式错误提示。"
+            }
+          ],
+          "rule_findings": 0,
+          "opinions": [
+            {
+              "id": "R1",
+              "risk": "未明确assert_text为完全匹配；若按包含判断，结果“YYYY”“Y ”都会通过，负向项“2024”、空值未被真正排除；也未验证计算后结果是否刷新而非旧值。",
+              "suggestion": "要求结果字段文本完全等于“Y”且非空，并确认点击后结果发生变化，排除“2024”“YYYY”。"
+            },
+            {
+              "id": "R2",
+              "risk": "若按包含判断，“2024-01-01”“20240”会误通过；未覆盖负向的“Y”、原样“YYYY”、空值及格式错误提示是否排除。",
+              "suggestion": "要求结果字段文本完全等于“2024”，并校验非空且不含“YYYY”、格式错误提示。"
+            }
+          ]
+        },
+        "seconds": 16.188,
+        "edits": []
+      }
+    }
+  },
+  {
+    "lib": "currency.js",
+    "bug_index": 1,
+    "preflight": [
+      [
+        "0.00",
+        "0.03"
+      ],
+      [
+        "0.00",
+        "3.34"
+      ]
+    ],
+    "plans": {
+      "workflow": {
+        "calls": [
+          {
+            "phase": "需求分析",
+            "status": "收到 JSON",
+            "tokens": 403,
+            "seconds": 1.17
+          },
+          {
+            "phase": "规划 R1/R2",
+            "status": "收到 JSON",
+            "tokens": 1520,
+            "seconds": 2.0
+          },
+          {
+            "phase": "独立审查",
+            "status": "收到 JSON",
+            "tokens": 1014,
+            "seconds": 2.45
+          }
+        ],
+        "runs": {
+          "original": {
+            "0": {
+              "id": "20261215T144226-d0e0cf1ae7",
+              "sha": "06ef45101813deec90b1efceb04f5a315dec4bf26c0b6cf258dc918f7e468950",
+              "cases": [
+                "passed",
+                "failed"
+              ],
+              "state": "completed"
+            },
+            "1": {
+              "id": "20261215T144231-b2f4267179",
+              "sha": "06ef45101813deec90b1efceb04f5a315dec4bf26c0b6cf258dc918f7e468950",
+              "cases": [
+                "passed",
+                "passed"
+              ],
+              "state": "completed"
+            }
+          }
+        },
+        "workflow": {
+          "engine": "openJiuwen",
+          "version": "0.1.21",
+          "nodes": [
+            "需求分析",
+            "用例规划",
+            "独立审查"
+          ],
+          "objectives": [
+            {
+              "id": "R1",
+              "goal": "输入框填写“0”并点击计算后，计算结果字段显示“0.00”。",
+              "negative": "结果字段不得显示“0”、空白、报错、NaN或其他数值，也不得缺少两位小数。"
+            },
+            {
+              "id": "R2",
+              "goal": "输入框填写“1000”并点击计算后，计算结果字段显示“3.34”。",
+              "negative": "结果字段不得显示3.3、3.33、其他数值、带单位文本、空白或报错。"
+            }
+          ],
+          "rule_findings": 0,
+          "opinions": [
+            {
+              "id": "R1",
+              "risk": "",
+              "suggestion": ""
+            },
+            {
+              "id": "R2",
+              "risk": "",
+              "suggestion": ""
+            }
+          ]
+        },
+        "seconds": 5.641,
+        "edits": []
+      },
+      "single": {
+        "calls": [
+          {
+            "phase": "规划 R1/R2",
+            "status": "收到 JSON",
+            "tokens": 1327,
+            "seconds": 1.34
+          }
+        ],
+        "runs": {
+          "original": {
+            "1": {
+              "id": "20261215T144236-0ee2709cd0",
+              "sha": "06ef45101813deec90b1efceb04f5a315dec4bf26c0b6cf258dc918f7e468950",
+              "cases": [
+                "passed",
+                "passed"
+              ],
+              "state": "completed"
+            },
+            "0": {
+              "id": "20261215T144239-45e35da59c",
+              "sha": "06ef45101813deec90b1efceb04f5a315dec4bf26c0b6cf258dc918f7e468950",
+              "cases": [
+                "passed",
+                "failed"
+              ],
+              "state": "completed"
+            }
+          }
+        },
+        "seconds": 1.359,
+        "edits": []
+      }
+    }
+  },
+  {
+    "lib": "marked",
+    "bug_index": 0,
+    "preflight": [
+      [
+        "<em>a**b*</em>",
+        "<strong>text</strong>"
+      ],
+      [
+        "*a<strong>b</strong>",
+        "<strong>text</strong>"
+      ]
+    ],
+    "plans": {
+      "single": {
+        "calls": [
+          {
+            "phase": "规划 R1/R2",
+            "status": "收到 JSON",
+            "tokens": 1536,
+            "seconds": 2.25
+          }
+        ],
+        "runs": {
+          "original": {
+            "0": {
+              "id": "20261215T144252-e1be4cdb6d",
+              "sha": "f8d69fc37c99b698d44d03e9f7058aa50858fa5cfcc662b0e8525ece419c1eb9",
+              "cases": [
+                "failed",
+                "passed"
+              ],
+              "state": "completed"
+            },
+            "1": {
+              "id": "20261215T144257-e52b5fe79b",
+              "sha": "f8d69fc37c99b698d44d03e9f7058aa50858fa5cfcc662b0e8525ece419c1eb9",
+              "cases": [
+                "passed",
+                "passed"
+              ],
+              "state": "completed"
+            }
+          }
+        },
+        "seconds": 2.25,
+        "edits": []
+      },
+      "workflow": {
+        "calls": [
+          {
+            "phase": "需求分析",
+            "status": "收到 JSON",
+            "tokens": 1384,
+            "seconds": 4.52
+          },
+          {
+            "phase": "规划 R1/R2",
+            "status": "收到 JSON",
+            "tokens": 1515,
+            "seconds": 1.55
+          },
+          {
+            "phase": "独立审查",
+            "status": "收到 JSON",
+            "tokens": 2148,
+            "seconds": 7.62
+          }
+        ],
+        "runs": {
+          "original": {
+            "1": {
+              "id": "20261215T144315-cc0e9ef836",
+              "sha": "f8d69fc37c99b698d44d03e9f7058aa50858fa5cfcc662b0e8525ece419c1eb9",
+              "cases": [
+                "passed",
+                "passed"
+              ],
+              "state": "completed"
+            },
+            "0": {
+              "id": "20261215T144318-eb60580cfc",
+              "sha": "f8d69fc37c99b698d44d03e9f7058aa50858fa5cfcc662b0e8525ece419c1eb9",
+              "cases": [
+                "failed",
+                "passed"
+              ],
+              "state": "completed"
+            }
+          }
+        },
+        "workflow": {
+          "engine": "openJiuwen",
+          "version": "0.1.21",
+          "nodes": [
+            "需求分析",
+            "用例规划",
+            "独立审查"
+          ],
+          "objectives": [
+            {
+              "id": "R1",
+              "goal": "输入 *a**b** 并点击计算后，结果字段显示 *a<strong>b</strong>，保留开头星号与 strong 标签。",
+              "negative": "不得显示原始 *a**b**、丢失开头星号的 a<strong>b</strong>、<em>a</em><strong>b</strong> 或转义标签。"
+            },
+            {
+              "id": "R2",
+              "goal": "输入 **text** 并点击计算后，结果字段显示 <strong>text</strong> 标签字符串。",
+              "negative": "不得显示原始 **text**、渲染后的粗体 text，或转义后的 &lt;strong&gt;text&lt;/strong&gt;。"
+            }
+          ],
+          "rule_findings": 0,
+          "opinions": [
+            {
+              "id": "R1",
+              "risk": "仅断言结果文本，未验证结果字段可见且非隐藏；若点击前已存在期望文本，点击无效也可能通过。",
+              "suggestion": "补充结果字段可见性校验，并确认点击前结果不等于期望值、点击后文本实际发生变化。"
+            },
+            {
+              "id": "R2",
+              "risk": "仅断言结果文本，未验证结果字段可见且非隐藏；若点击前已存在期望文本，点击无效也可能通过。",
+              "suggestion": "补充结果字段可见性校验，并确认点击前结果不等于期望值、点击后文本实际发生变化。"
+            }
+          ]
+        },
+        "seconds": 13.719,
+        "edits": []
+      }
+    }
+  }
+]

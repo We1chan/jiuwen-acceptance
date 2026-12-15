@@ -1,0 +1,83 @@
+{
+  "schema_version": 1,
+  "cases": [
+    {
+      "requirement": {
+        "id": "R1",
+        "text": "在输入内容中填写“*a**b**”，点击计算，计算结果字段显示“*a<strong>b</strong>”。"
+      },
+      "steps": [
+        {
+          "op": "fill",
+          "locator": {
+            "selector": {
+              "by": "role",
+              "value": "textbox",
+              "name": "输入内容"
+            }
+          },
+          "value": "*a**b**"
+        },
+        {
+          "op": "click",
+          "locator": {
+            "selector": {
+              "by": "role",
+              "value": "button",
+              "name": "计算"
+            }
+          }
+        },
+        {
+          "op": "assert_text",
+          "locator": {
+            "selector": {
+              "by": "test_id",
+              "value": "result"
+            }
+          },
+          "value": "*a<strong>b</strong>"
+        }
+      ]
+    },
+    {
+      "requirement": {
+        "id": "R2",
+        "text": "在输入内容中填写“**text**”，点击计算，计算结果字段显示“<strong>text</strong>”。"
+      },
+      "steps": [
+        {
+          "op": "fill",
+          "locator": {
+            "selector": {
+              "by": "role",
+              "value": "textbox",
+              "name": "输入内容"
+            }
+          },
+          "value": "**text**"
+        },
+        {
+          "op": "click",
+          "locator": {
+            "selector": {
+              "by": "role",
+              "value": "button",
+              "name": "计算"
+            }
+          }
+        },
+        {
+          "op": "assert_text",
+          "locator": {
+            "selector": {
+              "by": "test_id",
+              "value": "result"
+            }
+          },
+          "value": "<strong>text</strong>"
+        }
+      ]
+    }
+  ]
+}

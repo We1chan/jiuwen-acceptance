@@ -1,0 +1,44 @@
+{
+  "dayjs-1.11.20.js": {
+    "url": "https://registry.npmjs.org/dayjs/-/dayjs-1.11.20.tgz",
+    "integrity": "sha512-YbwwqR/uYpeoP4pu043q+LTDLFBLApUP6VxRihdfNTqu4ubqMlGDLd6ErXhEgsyvY0K6nCs7nggYumAN+9uEuQ==",
+    "member": "dayjs.min.js",
+    "license": "MIT",
+    "sha256": "9cfdb93f38afcf2d076abecd66d32bfd3383cdf1967654ebc26a26605daf4173"
+  },
+  "dayjs-1.11.21.js": {
+    "url": "https://registry.npmjs.org/dayjs/-/dayjs-1.11.21.tgz",
+    "integrity": "sha512-98IT+HOahAisibz/yjKbzuOBwYcjJ7BCLPzARyHiyEBmRz4fatF+KPJszEHXsGYjUG234aH/cOjW1wwTbKUZlA==",
+    "member": "dayjs.min.js",
+    "license": "MIT",
+    "sha256": "0198dd0b1f760cded169c7e7ff7eaf56bc36c4c22c7c9b7c683e59437ed8700e"
+  },
+  "currency.js-2.0.1.js": {
+    "url": "https://registry.npmjs.org/currency.js/-/currency.js-2.0.1.tgz",
+    "integrity": "sha512-K8K+ZSfdv/iXsieqQ+JyuW8zidGuf3Z/Xxt50QzlusW2KtUxH8Yf6734RY/52UoP5wiYPLM1j0SmGKAUahROug==",
+    "member": "dist/currency.min.js",
+    "license": "MIT",
+    "sha256": "b8db5905e63aa8f342c40822c4dd66056d833cf386e7b9edcb7ea4d34ae8b3f6"
+  },
+  "currency.js-2.0.2.js": {
+    "url": "https://registry.npmjs.org/currency.js/-/currency.js-2.0.2.tgz",
+    "integrity": "sha512-pJ13mxetpygEFKiPdXN2OZxxWtTJXKBj7sLaUUTPKl4Z9UdUnus8MJXfL5BniJdspwvZ3s0GA+YMq8rB/13d+g==",
+    "member": "dist/currency.min.js",
+    "license": "MIT",
+    "sha256": "ca8f50828ab0fcb713e6d38f9e02c0f81a1a3bae6c20c1ea67f1a3433d58ebc5"
+  },
+  "marked-18.4.1.js": {
+    "url": "https://registry.npmjs.org/marked/-/marked-18.4.1.tgz",
+    "integrity": "sha512-t0LCLuEv9HH38OZDnLhwUQZ/bwCeg0tK8eY3ssZHKEtiYW0nS5CKWqwETSt/pP6OC46Zwa26S1m5bwbjKTJgPA==",
+    "member": "lib/marked.umd.js",
+    "license": "MIT",
+    "sha256": "37cbf86d5a315ddec5bfdbe48e4faa381d58f15bd1fc8d2b304d7dd72adff6bb"
+  },
+  "marked-18.4.2.js": {
+    "url": "https://registry.npmjs.org/marked/-/marked-18.4.2.tgz",
+    "integrity": "sha512-EHujIgGWudiac7qfNcbxZNaxyQej0dGsZhcxGzbnO4HeqaAntrvOnVE5RGrDRMMLjnmooblSINei/xD05Ma0wQ==",
+    "member": "lib/marked.umd.js",
+    "license": "MIT",
+    "sha256": "ea991c98719f156fce04f95081916679f274f1e5c54ae37f33df69daf162b70e"
+  }
+}
