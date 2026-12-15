@@ -37,6 +37,8 @@
 | `acceptance_preview` | 本机 `base_url`、`start_path` 和中文 `requirements` 数组 | 预览记录与计划摘要。按编号审阅 `runs/<id>/plan.json` 后决定是否执行 |
 | `acceptance_review` | 归档编号 | 确定性检查、反例、建议编号和摘要 |
 | `acceptance_revise` | 归档编号、原摘要、确认项 | 仅创建新草案，用户仍需确认执行 |
+| `acceptance_supplement` | `run_id`、`sha256`、`key` | 保留原操作与检查，返回一条待确认的独立补测草案 |
+| `acceptance_remember` | `run_id`、`sha256`、`key`，可选 `forget` | 记录用户确认的漏检，或取消本地提醒 |
 | `acceptance_replay` | `run_id`，内置看板可选 `variant` | 来源编号、沿用的计划摘要、逐条结论及报告路径 |
 
 **复用方式**　在源码根目录完成安装后，可将 `uv run --locked python -m acceptance_agent.swarm` 作为 stdio MCP 命令，工作目录设为源码根目录。已有的 JiuwenSwarm 实例可用 `tools/install_swarm_skill.py --skills-dir` 指定其技能目录。默认安装脚本会在独立的工作区中完成这两步。
