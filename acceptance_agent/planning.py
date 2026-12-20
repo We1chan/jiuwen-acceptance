@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import re
 import time
 from pathlib import Path
 from typing import Literal
@@ -15,7 +16,7 @@ from pydantic import Field, ValidationError
 from .browser import locate, observe, require_supported_control, single
 from .schema import (
     ACTION_MS, LOOPBACK_HOSTS, MAX_MODEL_CALLS, MAX_STEPS_PER_CASE, Case, Locator, Operation, Plan, Requirement,
-    Selector, Step, StrictModel, Target, Value, WorkbenchError, error_text, origin_of,
+    Selector, Step, StrictModel, Target, Value, WorkbenchError, is_list_container, error_text, origin_of,
 )
 
 MAX_REQUEST_BYTES = 100_000
@@ -37,13 +38,13 @@ start 存在时是每个用例开始时的页面，page 是有限探索之后的
 数值、金额、计数和状态字段优先用 assert_text 精确匹配完整展示值。过滤后同时检查被排除的数据。
 每个用例至少一个断言，覆盖需求中可观察的实际结果。刷新需要 reload 和刷新之后的断言。
 target 和 within 只能用控件目录里观察到的编号。只在目标匹配多项时，才用 has_text 缩小目标，
-或使用 within 指向观察到的容器，再用 within_text 区分一行数据。对于动态复选框，优先使用观察到的
+或使用 within 指向观察到的行元素（如 li、tr、listitem），再用 within_text 区分一行数据，within 不能是整个列表。对于动态复选框，优先使用观察到的
 通用复选框和实际重复行，不另编元素名。对新增后的文本可在已观察到的列表容器使用 assert_contains。
 不要用一个匹配多项的目标做单元素断言。
 白名单：
 fill/select 使用文本 value，select 使用选项展示文字；click/check/uncheck 不带 value；
 press 的 value 仅 Enter、Tab、Escape、Space；reload 不带 target 或 value；
-assert_visible/assert_checked/assert_enabled 用布尔 value；assert_count 用非负整数 value；
+assert_visible/assert_checked/assert_enabled 用布尔 value；assert_count 用非负整数 value，目标只是 li 等标签名时须用 within 指定所在列表；
 assert_text 精确检查文本，assert_contains 检查非空子串，assert_value 检查控件值，均用文本 value；
 assert_attr 用文本 value，attribute 仅可使用 aria-checked、aria-expanded、aria-invalid、aria-pressed、
 aria-selected、checked、class、disabled、hidden、title 或 value。每条最多 20 步。
@@ -263,6 +264,13 @@ class DraftStep(StrictModel):
             ) if self.target else None
         except KeyError:
             raise WorkbenchError("计划使用了目录中没有观察到的控件编号") from None
+        if locator and locator.within_text and is_list_container(locator.within):
+            # Every row of a list sits inside the one list that contains the text, so the scope would match them all.
+            raise WorkbenchError("within_text 用来区分一行，within 应选列表中的行元素（如 li、tr），不能选整个列表")
+        if (self.op == "assert_count" and not locator.within and not locator.has_text
+                and locator.selector.by == "css" and re.fullmatch(r"[a-z][a-z0-9]*", locator.selector.value)):
+            # A bare tag counts the whole page, hidden menus and footers included.
+            raise WorkbenchError("assert_count 的目标只有标签名时会统计整页同名元素，请用 within 指定所在列表")
         return Step(op=self.op, locator=locator, value=self.value, attribute=self.attribute)
 
 

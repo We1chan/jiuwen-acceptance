@@ -1,4 +1,7 @@
-"""Run from the project root using the WorkSwarm venv and an unmodified R3 checkout."""
+"""Run from the project root using the WorkSwarm venv and a clean checkout of the version under test.
+
+The cases, release lock and page stay fixed in docs/r4. The checkout's revision is recorded in the output.
+"""
 import argparse
 import asyncio
 import hashlib
@@ -85,8 +88,9 @@ async def main(args):
     frozen = args.baseline.resolve()
     def git(*cmd):
         return subprocess.check_output(["git","-C",str(frozen),*cmd]).decode().strip()
-    if git("rev-parse","HEAD") != REV or git("status","--porcelain"):
-        raise SystemExit("Use a clean R3 checkout at " + REV)
+    revision = git("rev-parse","HEAD")
+    if git("status","--porcelain"):
+        raise SystemExit("Use a clean checkout, for example the R3 baseline at " + REV)
     sys.path.insert(0, str(frozen))
     from acceptance_agent.browser import open_browser, isolated_context, open_page, observe, check_page
     from acceptance_agent.planning import load_settings, generate_plan, Planner
@@ -97,6 +101,7 @@ async def main(args):
     from acceptance_agent.schema import Target, parse_requirements, Plan
     out = args.out
     out.mkdir(parents=True, exist_ok=False)
+    save(out / "baseline.json", {"revision": revision, "live": args.live})
     lock = json.loads((DOC / "npm-lock.json").read_bytes())
     if not args.assets:
         args.assets = out / "assets"

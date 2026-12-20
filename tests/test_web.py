@@ -101,11 +101,14 @@ class WorkbenchApiTests(unittest.TestCase):
         event = {"sha256": data["plan_sha256"], "key": "R2.6.substring"}
         self.assertEqual(self.post(route + "/remember", {**event, "key": "R1.4.substring"}).status_code, 409)
         self.assertTrue(self.post(route + "/remember", event).json()["remembered"])
+        again = self.wait(self.post("/api/runs", {"mode": "counter"}).json()["id"])
+        self.assertEqual(again["review"]["recalled"], ["R2.6.substring"])
         probe = {**event, "key": "R2.6.assert_text"}
         self.assertEqual(self.post(route + "/supplement", {**probe, "sha256": "0"*64}).status_code, 409)
         extra = self.post(route + "/supplement", probe).json()
         self.assertEqual((extra["state"], extra["summary"]["not_run"]), ("planned", 1))
-        self.assertEqual(extra["review"]["recalled"], ["R1.6.substring"])
+        # The draft matches the same field in full right after, which settles the remembered risk.
+        self.assertEqual((extra["review"]["findings"], extra["review"]["recalled"]), ([], []))
         extra_run = self.wait(self.post("/api/runs/" + extra["id"] + "/replay", {}).json()["id"])
         self.assertEqual(extra_run["summary"]["failed"], 1)
         self.assertIn("difference", [r["code"] for r in extra_run["diagnosis"]])
@@ -189,7 +192,7 @@ class WorkbenchPageTests(unittest.IsolatedAsyncioTestCase):
                     time.sleep(0.05)
                 errors = []
                 async with async_playwright() as playwright:
-                    browser = await playwright.chromium.launch()
+                    browser, _ = await launch_chromium(playwright)
                     page = await browser.new_page(locale="zh-CN")
                     page.on("pageerror", lambda error: errors.append(str(error)))
                     await page.goto(f"http://127.0.0.1:{port}/")

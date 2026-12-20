@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "jiuwen-acceptance"
-version = "0.5.0"
+version = "0.5.1"
 description = "Jiuwen Acceptance 项目验收工作台"
 requires-python = ">=3.12,<3.14"
 dependencies = [

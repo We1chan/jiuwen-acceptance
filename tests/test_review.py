@@ -42,6 +42,16 @@ class ReviewTests(unittest.TestCase):
             self.assertEqual(inspect_plan(plan)["suggested"], [])
             self.assertEqual(len(inspect_plan(plan)["findings"]), 1)
 
+    def test_a_following_exact_match_settles_the_substring_risk(self):
+        risky = [step("assert_contains", "#count", "0 items left")]
+        covered = one("计数显示“0 items left”", [*risky, step("assert_text", "#count", "0 items left")])
+        self.assertEqual(inspect_plan(covered)["findings"], [])
+        # An action in between changes the page, so the earlier substring check stays a risk.
+        later = one("计数显示“0 items left”", [*risky, step("click", "#clear"), step("assert_text", "#count", "0 items left")])
+        self.assertEqual(inspect_plan(later)["suggested"], ["R1.1.substring"])
+        other = one("计数显示“0 items left”", [*risky, step("assert_text", "#total", "0 items left")])
+        self.assertEqual(inspect_plan(other)["suggested"], ["R1.1.substring"])
+
     def test_ignore_user_data_and_reject_arbitrary_replacements(self):
         sample = one("添加任务 A1", [step("fill", "#input", "A1"), step("assert_contains", "#list", "A1")])
         self.assertEqual(inspect_plan(sample)["findings"], [])

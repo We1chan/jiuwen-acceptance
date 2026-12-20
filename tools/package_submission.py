@@ -16,7 +16,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 TITLE = "DEMO-我们两个真厉害-Jiuwen Acceptance"
-ARCHIVE = TITLE + ".zip"
+ARCHIVE = "openJiuwen创新大赛创意作品_我们两个真厉害队.zip"
 LIMIT_BYTES = 500_000_000
 DOCS = ("docs/architecture.md", "docs/technical_solution.md", "docs/deployment.md",
         "docs/images/architecture.png", "ecosystem/ecosystem_report.md")
@@ -27,6 +27,8 @@ FORBIDDEN = re.compile(r"(?:^|/)(?:\.model\.json|\.env|\.venv|\.swarm-venv|\.swa
 KEY_PATTERN = re.compile(rb"\bsk-[A-Za-z0-9_-]{20,}")
 KEY_ENVIRONMENT = ("DEEPSEEK_API_KEY", "JIUWEN_API_KEY", "OPENAI_API_KEY")
 RUN_ID = re.compile(r"\d{8}T\d{6}-[0-9a-f]{10}")
+IMAGE_LINK = re.compile(r"!\[[^\]]*\]\(([^)\s]+)\)")
+ATTACHMENT = re.compile(r"docs/evidence/[\w.-]+(?:/[\w.-]+)*\.(?:json|txt|md)")
 
 
 class PackageError(Exception):
@@ -252,14 +254,45 @@ def add_benchmark(content: dict[str, bytes], directory: Path, *, original=False)
     content[f"{prefix}/results.json"] = (directory / "results.json").read_bytes()
 
 
+def run_directory(root: Path, run: str) -> Path:
+    """A run is named by its id under runs/, or given as the path of an archived run directory."""
+    path = Path(run) if ("/" in run or "\\" in run) else root / "runs" / run
+    return path if path.is_absolute() else root / path
+
+
+def linked_images(root: Path, documents: tuple[str, ...]) -> dict[str, bytes]:
+    """Images that the shipped Markdown documents display, at the same relative paths."""
+    images = {}
+    for name in documents:
+        if not name.endswith(".md"):
+            continue
+        folder = Path(name).parent
+        for target in IMAGE_LINK.findall((root / name).read_text(encoding="utf-8")):
+            if "://" in target:
+                continue
+            path = (folder / target).as_posix()
+            source = (root / path).resolve()
+            if not source.is_relative_to(root.resolve()) or not source.is_file():
+                raise PackageError(f"{name} 引用的图片不存在：{target}")
+            images[Path(path).as_posix()] = source.read_bytes()
+    return images
+
+
 def package(root: Path, output: Path, runs: list[str], materials: dict[str, Path], *, revision: str, benchmark: Path | None = None,
-            labels: dict[str, str] | None = None, control: Path | None = None) -> Path:
+            labels: dict[str, str] | None = None, control: Path | None = None,
+            attachments: dict[str, Path] | None = None) -> Path:
     require_clean(root)
     if not re.fullmatch(r"[0-9a-f]{40}", revision):
         raise PackageError("请指定公开源码的完整 Git 提交号")
-    if not runs or len(runs) != len(set(runs)) or any(not RUN_ID.fullmatch(r) for r in runs):
+    names = [run_directory(root, r).name for r in runs]
+    if not runs or len(names) != len(set(names)) or any(not RUN_ID.fullmatch(n) for n in names):
         raise PackageError("请提供不重复的有效运行编号")
     content = {name: (root / name).read_bytes() for name in DOCS}
+    content.update(linked_images(root, DOCS))
+    for name, source in (attachments or {}).items():
+        if not ATTACHMENT.fullmatch(name) or not source.is_file():
+            raise PackageError(f"附件须是 docs/evidence/ 下的 json、txt 或 md 文件：{name}")
+        content[name] = source.read_bytes()
     for key, name in MATERIALS.items():
         source = materials.get(key)
         if not source or source.suffix.lower() != Path(name).suffix or not source.is_file():
@@ -268,8 +301,9 @@ def package(root: Path, output: Path, runs: list[str], materials: dict[str, Path
     readme = (root / "tools" / "review.md.in").read_text(encoding="utf-8")
     content["README.md"] = readme.replace("{{REVISION}}", revision).encode()
     evidence = []
-    for rid in runs:
-        files, record = export_run(root / "runs" / rid)
+    for run in runs:
+        files, record = export_run(run_directory(root, run))
+        rid = record["id"]
         record["_channel"] = (labels or {}).get(rid, "")
         evidence.append(record)
         content.update({f"docs/evidence/{rid}/{name}": data for name, data in files.items()})
@@ -308,15 +342,23 @@ def main() -> int:
     parser.add_argument("--benchmark", type=Path, help="包含 results.json 和 runs 的实测目录")
     parser.add_argument("--labels", type=Path, help="运行编号与场景名称对照 JSON")
     parser.add_argument("--revision", required=True, help="GitHub 公开源码的完整 Git 提交号")
-    parser.add_argument("--run", action="append", required=True, help="随附的运行编号，可重复")
+    parser.add_argument("--run", action="append", required=True, help="随附的运行编号或运行目录，可重复")
+    parser.add_argument("--attach", action="append", default=[], metavar="源文件=包内路径",
+                        help="另附的实验记录，包内路径须在 docs/evidence/ 下，可重复")
     for key, name in MATERIALS.items():
         parser.add_argument(f"--{key}", type=Path, required=True, help=name)
     parser.add_argument("--output", type=Path, default=ROOT / "dist", help="输出目录")
     args = parser.parse_args()
     materials = {key: getattr(args, key).resolve() for key in MATERIALS}
+    attachments = {}
+    for item in args.attach:
+        source, separator, name = item.rpartition("=")
+        if not separator:
+            parser.error(f"--attach 的格式是 源文件=包内路径：{item}")
+        attachments[name] = Path(source).resolve()
     try:
         path = package(ROOT, args.output.resolve(), args.run, materials, revision=args.revision, benchmark=args.benchmark, control=args.control,
-                       labels=json.loads(args.labels.read_bytes()) if args.labels else None)
+                       labels=json.loads(args.labels.read_bytes()) if args.labels else None, attachments=attachments)
     except (PackageError, OSError, ValueError, zipfile.BadZipFile, subprocess.CalledProcessError) as exc:
         print(str(exc), file=sys.stderr)
         return 1

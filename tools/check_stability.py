@@ -81,8 +81,20 @@ def check(output: Path) -> None:
                 passed = [a["summary"]["passed"], b["summary"]["passed"]]
                 if failed != ["R4"] or passed != [4, 5] or b["source_id"] != a["id"] or b["plan_sha256"] != a["plan_sha256"]:
                     raise RuntimeError(f"Unexpected pair: {a['id']}, {b['id']}")
+                # The counter lab: the original plan misses the fault, the reviewed one catches it on the same page.
+                c = execute(client, output, "/api/runs", {"mode": "counter"})
+                d = client.post(f"/api/runs/{c['id']}/revise", json={
+                    "sha256": c["plan_sha256"], "selected": ["R2.6.substring"],
+                }).raise_for_status().json()
+                e = execute(client, output, f"/api/runs/{d['id']}/replay", {})
+                f = execute(client, output, f"/api/runs/{e['id']}/replay", {"variant": "normal"})
+                lab = [c["summary"]["passed"], e["summary"]["passed"], f["summary"]["passed"]]
+                caught = [case["id"] for case in e["cases"] if case["status"] == "failed"]
+                if lab != [5, 4, 5] or caught != ["R2"] or not d["plan_sha256"] == e["plan_sha256"] == f["plan_sha256"]:
+                    raise RuntimeError(f"Unexpected counter lab: {c['id']}, {e['id']}, {f['id']}")
                 log("cycle", elapsed=round(time.monotonic() - start, 2), broken=a["id"], fixed=b["id"],
-                    sha256=b["plan_sha256"], passed=passed, failed=failed)
+                    sha256=b["plan_sha256"], passed=passed, failed=failed,
+                    counter=c["id"], revised=d["id"], caught=e["id"], normal=f["id"], lab=lab)
         log("end", elapsed=round(time.monotonic() - start, 2))
     finally:
         server.should_exit = True

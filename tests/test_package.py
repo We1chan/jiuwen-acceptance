@@ -72,7 +72,7 @@ class PackageTests(unittest.TestCase):
 
     def test_archive_contains_only_review_materials_and_portable_evidence(self):
         archive = self.pack()
-        self.assertEqual(archive.name, "DEMO-我们两个真厉害-Jiuwen Acceptance.zip")
+        self.assertEqual(archive.name, "openJiuwen创新大赛创意作品_我们两个真厉害队.zip")
         prefix = packaging.TITLE + "/"
         with zipfile.ZipFile(archive) as bundle:
             names = {n.removeprefix(prefix) for n in bundle.namelist()}
@@ -87,6 +87,31 @@ class PackageTests(unittest.TestCase):
             for line in sums:
                 sha, name = line.split("  ", 1)
                 self.assertEqual(sha, hashlib.sha256(bundle.read(prefix + name)).hexdigest())
+
+    def test_ships_linked_images_and_named_attachments_under_evidence_only(self):
+        document = self.root / packaging.DOCS[0]
+        image = document.parent / "images" / "shot.png"
+        image.parent.mkdir(parents=True, exist_ok=True)
+        image.write_bytes(b"png")
+        document.write_text("![图](images/shot.png)", encoding="utf-8")
+        _git(self.root, "add", "-A")
+        _git(self.root, "commit", "-q", "-m", "test: link an image")
+        record = self.root.parent / "transcript.txt"
+        record.write_text("对话记录", encoding="utf-8")
+        archive = packaging.package(self.root, self.output, [self.run_id], self.materials, revision="a" * 40,
+                                    attachments={"docs/evidence/swarm/transcript.txt": record})
+        prefix = packaging.TITLE + "/"
+        with zipfile.ZipFile(archive) as bundle:
+            linked = (Path(packaging.DOCS[0]).parent / "images" / "shot.png").as_posix()
+            self.assertEqual(bundle.read(prefix + linked), b"png")
+            self.assertEqual(bundle.read(prefix + "docs/evidence/swarm/transcript.txt").decode(), "对话记录")
+        with self.assertRaisesRegex(packaging.PackageError, "docs/evidence"):
+            packaging.package(self.root, self.output, [self.run_id], self.materials, revision="a" * 40,
+                              attachments={"README.md": record})
+        record.write_text("key " + FAKE_KEY, encoding="utf-8")
+        with self.assertRaisesRegex(packaging.PackageError, "API Key"):
+            packaging.package(self.root, self.output, [self.run_id], self.materials, revision="a" * 40,
+                              attachments={"docs/evidence/swarm/transcript.txt": record})
 
     def test_refuses_edited_evidence_uncommitted_sources_and_keys(self):
         result = self.root / "runs" / self.run_id / "result.json"

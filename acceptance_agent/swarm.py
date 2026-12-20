@@ -7,13 +7,14 @@ from pathlib import Path
 from typing import Any, Literal
 
 from mcp.server.fastmcp import FastMCP
+from pydantic import ValidationError
 
 from .demo import demo_plan, serve_demo
 from .evidence import Run
 from .planning import load_settings
 from .coach import draft, probes, recall, remember
 from .review import inspect_plan, propose
-from .runner import load_archived_plan, replay_run, run_acceptance
+from .runner import friendly_error, load_archived_plan, replay_run, run_acceptance
 from .schema import Target, WorkbenchError, parse_requirements
 
 DemoVersion = Literal["broken", "fixed"]
@@ -43,6 +44,14 @@ def _summary(run: Run) -> dict:
     }
 
 
+def _target(base_url: str, start_path: str) -> Target:
+    try:
+        return Target(base_url=base_url, start_path=start_path)
+    except ValidationError as exc:
+        # The MCP client shows the message as is, so never pass on pydantic's English wrapper.
+        raise WorkbenchError(friendly_error(exc)) from None
+
+
 def create_server(root: Path) -> FastMCP:
     runs = (root / "runs").resolve()
     server = FastMCP("Jiuwen Acceptance")
@@ -62,7 +71,7 @@ def create_server(root: Path) -> FastMCP:
     async def acceptance_preview(base_url: str, requirements: list[str], start_path: str = "/",
                                  workflow: bool = False, explore: bool = False) -> dict[str, Any]:
         """观察用户指定的本机测试项目，生成待审阅的计划。每项是一条中文功能需求。"""
-        target = Target(base_url=base_url, start_path=start_path)
+        target = _target(base_url, start_path)
         items = parse_requirements("\n".join(requirements))
         model = load_settings(root)
         if model is None:

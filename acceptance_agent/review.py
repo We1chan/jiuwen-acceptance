@@ -26,6 +26,16 @@ def counterexample(text: str) -> str | None:
     return None
 
 
+def _checked_exactly(steps, index: int, step) -> bool:
+    """True when the same field is matched in full before the next action, so no counterexample can pass."""
+    for later in steps[index:]:
+        if not later.is_assertion:
+            return False
+        if later.op == "assert_text" and later.locator == step.locator and later.value == step.value:
+            return True
+    return False
+
+
 def inspect_plan(plan: Plan) -> dict:
     findings, rows = [], []
     for case in plan.cases:
@@ -42,7 +52,7 @@ def inspect_plan(plan: Plan) -> dict:
             if not step.is_assertion:
                 continue
             asserted.append(dict(step=index, op=step.op, expected=step.value))
-            if step.op != "assert_contains" or step.value in provided:
+            if step.op != "assert_contains" or step.value in provided or _checked_exactly(case.steps, index, step):
                 continue
             sample = counterexample(step.value)
             if sample:

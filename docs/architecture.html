@@ -1,31 +1,71 @@
-<!doctype html>
-<html lang="zh-CN"><meta charset="utf-8"><title>Jiuwen Acceptance 工作流</title>
-<style>
-*{box-sizing:border-box}
-body{margin:0;width:1620px;height:730px;padding:8px;color:#102744;font:26px/1.5 "Microsoft YaHei",sans-serif;display:grid;grid-template-columns:405px 80px 627px 80px 410px;align-items:center}
-main,section{border:2px solid #b8cbed;padding:24px;border-radius:18px;background:#f3f7ff}
-h2,h3,p{margin:0}h2{font-size:32px}h3{font-size:27px}p{font-size:24px;color:#435a79}
-article{margin-top:18px;background:white;border-radius:12px;border:1px solid #c5d5ec;padding:15px 19px}
-aside section:first-child{background:#eaf6f1;border-color:#aed9ca;margin-bottom:22px}
-section.entry{background:#fff6ee;border-color:#e9c4a5}
-strong{display:block;font:46px/1.15 "Segoe UI",sans-serif;color:#3256ce}
-nav{text-align:center;color:#355176;font-size:19px}nav div+div{margin-top:134px}
-.blue{background:#234fc2;color:white}.blue p{color:#f6f8ff}.gap{margin-bottom:10px}
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><style>
+*{box-sizing:border-box;margin:0}
+body{width:1920px;height:1080px;font-family:"Microsoft YaHei","PingFang SC",sans-serif;color:#13233b;background:#f6f8fb;position:relative;overflow:hidden}
+h1{position:absolute;left:70px;top:46px;font-size:40px;letter-spacing:1px}
+.sub{position:absolute;left:72px;top:104px;font-size:21px;color:#5a6a80}
+.col{position:absolute;top:170px;bottom:230px}
+.tag{font-size:17px;font-weight:bold;color:#5a6a80;letter-spacing:3px;margin-bottom:14px}
+.box{background:white;border:1.5px solid #d3dcea;border-radius:14px;padding:16px 20px;margin-bottom:14px;box-shadow:0 2px 6px rgba(20,40,80,.05)}
+.box b{display:block;font-size:23px;margin-bottom:5px}.box span{font-size:17.5px;color:#4b5b72;line-height:1.55}
+.accent{border-color:#2453bc;border-width:2px}.teal{border-color:#00866f;border-width:2px}.warm{border-color:#e07b1f;border-width:2px}
+.pipe{display:flex;gap:10px;margin:4px 0 16px}
+.stage{flex:1;background:#16355b;color:white;border-radius:10px;padding:13px 6px;text-align:center;font-size:19px;font-weight:bold;position:relative}
+.stage small{display:block;font-size:13.5px;font-weight:normal;opacity:.8;margin-top:3px}
+.arrow{position:absolute;font-size:44px;color:#9aabc4;top:430px}
+.bottom{position:absolute;left:70px;right:70px;bottom:44px;height:140px;display:flex;gap:18px}
+.bottom .box{flex:1;margin:0;border-style:dashed}
+.chip{font-style:normal;display:inline-block;background:#eaf0fb;color:#1f47a8;border-radius:6px;padding:2px 8px;font-size:15px;margin:3px 4px 0 0}
+.green{background:#e3f4ef;color:#00664f}.orange{background:#fdf0e3;color:#a55210}
 </style>
-<section class="entry">
-<h2>JiuwenSwarm</h2><p>WorkSwarm 0.2.9</p>
-<article><h3>命令行对话</h3><p>工具检索与 MCP 调用</p></article>
-<article><h3>网页会话</h3><p>按会话选择 MCP 服务</p></article>
-<article><h3>独立工作台</h3><p>本机预览、确认与复验</p></article>
-</section>
-<nav><div>请求<strong>→</strong></div><div>报告<strong>←</strong></div></nav>
-<main><h2>Jiuwen Acceptance</h2><p>7 个 MCP 工具，2 项集成技能</p>
-<article><h3>观察目标页面</h3><p>提取控件目录，可选两轮样本探索</p></article>
-<article class="blue"><h3>openJiuwen Workflow 0.1.21</h3>
-<p>分析目标与反例，按批规划用例</p><p>独立复核断言，保留审查意见</p></article>
-<article><h3>本机规则审查与人工确认</h3><p>核对断言，另存补测，冻结计划摘要</p></article>
-<article><h3>浏览器执行与证据归档</h3><p>保留截图和轨迹，归档诊断与校验清单</p></article>
-</main>
-<nav><div>可选<strong>↔</strong></div><div>执行<strong>↔</strong></div></nav>
-<aside><section><h2>DeepSeek Flash</h2><p>分析、规划与复核</p><p>单轮最多 8 次模型调用</p></section>
-<section><h2>Playwright</h2><p>每条用例隔离浏览器状态</p><article><h3>本机 HTTP 项目</h3><p>同源操作与断言白名单</p></article></section></aside></html>
+<h1>Jiuwen Acceptance 架构</h1>
+<div class="sub">中文需求 → 受约束的计划 → 本机浏览器实测 → 可复验的证据。模型只负责理解和规划，结论由程序判定。</div>
+
+<div class="col" style="left:70px;width:400px">
+ <div class="tag">三个入口</div>
+ <div class="box accent"><b>验收工作台</b><span>FastAPI + 原生前端，示例看板、漏检实验、本地项目，计划先审后执行</span></div>
+ <div class="box"><b>命令行</b><span>demo / agent / run / replay / verify，退出码 0、1、2</span></div>
+ <div class="box teal"><b>MCP 服务 · 7 个工具</b><span>preview · review · revise · supplement · remember · replay · demo</span></div>
+ <div class="box teal"><b>JiuwenSwarm 对话</b><span>命令行加载 <code>jiuwen_acceptance</code>；网页在连接器中选 <code>jiuwen_acceptance_web</code></span></div>
+</div>
+<div class="arrow" style="left:482px">➜</div>
+
+<div class="col" style="left:540px;width:840px">
+ <div class="tag">同一条流水线 · run_acceptance</div>
+ <div class="pipe">
+  <div class="stage">观察页面<small>候选定位器 E1…</small></div>
+  <div class="stage">有限探索<small>最多 2 轮 × 3 步</small></div>
+  <div class="stage">生成计划<small>只引用目录编号</small></div>
+  <div class="stage">执行验收<small>隔离上下文</small></div>
+  <div class="stage">归档证据<small>SHA-256 清单</small></div>
+ </div>
+ <div style="display:flex;gap:14px">
+  <div style="flex:1">
+   <div class="box accent"><b>规划</b><span>DeepSeek Flash 每批 2 条需求，草案校验失败带原因重试一次，每轮最多 8 次调用</span></div>
+   <div class="box teal"><b>openJiuwen 联合审查（可选）</b><span>Workflow 0.1.21：需求分析 → 用例规划 → 独立审查，意见只供审阅，不改冻结计划</span></div>
+  </div>
+  <div style="flex:1">
+   <div class="box"><b>计划边界 schema</b><span>操作白名单、按键与角色限定、刷新与筛选的语义规则，草案中禁止「整表当行」与「整页数标签」</span></div>
+   <div class="box"><b>浏览器沙箱</b><span>Playwright Chromium，缺省回退 Edge；只放行 loopback 与目标源，拒绝登录、支付、上传控件</span></div>
+  </div>
+ </div>
+ <div class="box" style="background:#16355b;border-color:#16355b;color:white;margin-top:4px">
+  <b style="color:white">人工关口</b>
+  <span style="color:#d7e2f3">新计划先停在「待审阅」，确认后才执行；审查只给出可勾选的修订、补测和记忆建议，每一项都另存为新草案；复验沿用原计划哈希，原记录不改写。</span>
+ </div>
+</div>
+<div class="arrow" style="left:1392px">➜</div>
+
+<div class="col" style="left:1450px;width:400px">
+ <div class="tag">证据与复验</div>
+ <div class="box"><b>运行目录</b><span>plan.json · result.json · 逐步截图 · Trace · report.html · manifest.sha256</span></div>
+ <div class="box warm"><b>确定性审查</b><span>子串反例 → 勾选修订 → 独立补测 → 记住漏检字段，全部生成待审草案</span></div>
+ <div class="box accent"><b>按计划哈希复验</b><span>摘要不符拒绝执行；修复版、缺陷构建、正常版用同一份计划对照</span></div>
+</div>
+
+<div class="bottom">
+ <div class="box"><b style="font-size:20px">openJiuwen 生态</b><span>
+  <i class="chip green">JiuwenSwarm 上游合入 67881149</i><i class="chip">草案 PR #15933 · CI 全部通过</i><i class="chip orange">Agentic Hub Skill 已提交审核</i>
+  <i class="chip">project-acceptance 技能</i><i class="chip">openJiuwen Workflow / stdio MCP 客户端</i></span></div>
+ <div class="box" style="flex:.62"><b style="font-size:20px">运行环境</b><span>Windows · Python 3.12 · uv · WorkSwarm 0.2.9 独立虚拟环境 · 模型密钥只在本机 .model.json</span></div>
+</div>
+</html>

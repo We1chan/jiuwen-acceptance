@@ -1,14 +1,14 @@
 """Exercise the uploadable Skill on frozen plans from three independent libraries."""
 import json
+import sys
 from pathlib import Path
 from test_reviewer import ReviewerTest
 
 
-def check():
+def check(inputs: Path):
     results = []
     reviewer = ReviewerTest("test_examples")
-    inputs = Path(__file__).resolve().parents[2] / "docs" / "r4" / "plans"
-    for path in sorted(inputs.glob("*.json")):
+    for path in sorted(inputs.glob("[0-9]-*.json")):
         plan = json.loads(path.read_bytes())
         initial = reviewer.run_plan(path.read_bytes())
         assert initial["cases"] == 2 and not initial["findings"]
@@ -35,4 +35,6 @@ def check():
 
 
 if __name__ == "__main__":
-    print(json.dumps(check(), ensure_ascii=False, indent=2))
+    # The plans of a release experiment run, docs/r4/plans by default.
+    folder = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parents[2] / "docs" / "r4" / "plans"
+    print(json.dumps(check(folder.resolve()), ensure_ascii=False, indent=2))

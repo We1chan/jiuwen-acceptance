@@ -42,6 +42,14 @@ class SwarmToolsTests(unittest.IsolatedAsyncioTestCase):
                 changed = await session.call_tool("acceptance_replay", {"run_id": fixed["id"]})
                 self.assertTrue(changed.isError)
 
+                remote = await session.call_tool("acceptance_preview", {
+                    "base_url": "http://example.com", "requirements": ["添加任务"],
+                })
+                self.assertTrue(remote.isError)
+                message = remote.content[0].text
+                self.assertIn("项目地址必须使用本机 HTTP", message)
+                self.assertNotIn("validation error", message)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -13,7 +13,7 @@ from pydantic import ValidationError
 from acceptance_agent.browser import check_page, isolated_context, observe, open_browser, open_page
 from acceptance_agent.demo import demo_plan, serve_demo
 from acceptance_agent.evidence import Run, digest
-from acceptance_agent.planning import ModelSettings, explore_page
+from acceptance_agent.planning import DraftStep, ModelSettings, explore_page
 from acceptance_agent.runner import run_acceptance
 from acceptance_agent.schema import Case, Locator, Plan, Selector, Step, Target, WorkbenchError, parse_requirements
 
@@ -34,6 +34,31 @@ class SchemaTests(unittest.TestCase):
         self.assertIn("within", str(caught.exception))
         rows = Locator(selector=Selector(by="css", value="li"), within=container.selector)
         Case(requirement=requirement, steps=[Step(op="assert_count", locator=rows, value=0)])
+
+    def test_a_drafted_row_scope_must_be_a_row_not_the_list(self):
+        catalog = {"E1": Selector(by="css", value="ul.todo-list"), "E2": Selector(by="css", value="li"),
+                   "E3": Selector(by="css", value="input.toggle")}
+        whole = DraftStep(op="check", target="E3", within="E1", within_text="已完成任务")
+        with self.assertRaises(WorkbenchError) as caught:
+            whole.expand(catalog)
+        self.assertIn("行元素", str(caught.exception))
+        row = whole.model_copy(update={"within": "E2"}).expand(catalog)
+        self.assertEqual(row.locator.within, catalog["E2"])
+        # Without within_text the list is a plain scope, which stays allowed.
+        DraftStep(op="assert_count", target="E2", within="E1", value=1).expand(catalog)
+
+    def test_a_drafted_count_of_a_bare_tag_needs_its_list(self):
+        catalog = {"E1": Selector(by="css", value="ul.todo-list"), "E2": Selector(by="css", value="li"),
+                   "E3": Selector(by="css", value="li.completed")}
+        with self.assertRaises(WorkbenchError) as caught:
+            DraftStep(op="assert_count", target="E2", value=0).expand(catalog)
+        self.assertIn("within", str(caught.exception))
+        for allowed in (DraftStep(op="assert_count", target="E2", within="E1", value=0),
+                        DraftStep(op="assert_count", target="E3", value=0),
+                        DraftStep(op="assert_count", target="E2", has_text="保留任务", value=1),
+                        DraftStep(op="assert_visible", target="E2", value=True)):
+            with self.subTest(step=allowed):
+                allowed.expand(catalog)
 
     def test_a_role_requires_a_grounded_name(self):
         for name in (None, "#input"):

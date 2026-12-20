@@ -160,7 +160,7 @@ class Selector(StrictModel):
 _LIST_CONTAINER = re.compile(r"(?:ul|ol|table)(?:[.#\[]|$)")
 
 
-def _is_list_container(selector: Selector) -> bool:
+def is_list_container(selector: Selector) -> bool:
     if selector.by == "role":
         return selector.value == "list"
     return selector.by == "css" and bool(_LIST_CONTAINER.match(selector.value))
@@ -237,7 +237,7 @@ class Case(StrictModel):
             if not step.is_assertion:
                 collections.clear()
                 continue
-            if step.op == "assert_count" and _is_list_container(step.locator.selector):
+            if step.op == "assert_count" and is_list_container(step.locator.selector):
                 # A list container exists even when empty, so counting it never measures the rows.
                 raise ValueError(f"{self.requirement.id} 的 assert_count 统计的是列表容器本身，请把容器放在 within，target 选列表项")
             if step.op == "assert_count":

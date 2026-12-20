@@ -1,100 +1,79 @@
 # openJiuwen 生态使用与贡献说明
 
-## 新增生态贡献和复用证据
+我们两个真厉害队 · Jiuwen Acceptance v0.5.1 · 2026 年 12 月 20 日核对
 
-- 12 月 15 日，Agentic Hub 接收了公开 Skill「验收用例漏检审查 · Jiuwen Acceptance」1.0.0，资产 ID 为 `9b35c24bc4c747a4bb60a80c725927f3`。12 月 16 日，团队使用首次发布的 GitCode 身份核对原资产，版本 v1.0.0 的上架审核状态为**审核中**。审核期间可从[独立 Skill 源码](https://github.com/We1chan/jiuwen-acceptance/tree/main/ecosystem/agentic-hub/jiuwen-acceptance-reviewer)复用。无需安装验收工作台或填写密钥。
-- 技能独立读取 Day.js、currency.js、Marked 的 6 份计划，原计划无告警。12 个逐一弱化断言的合成对照中，技能给出 6 个有效反例，另外 6 个涉及回显和 HTML，未提示。详见[明细](../docs/r4/reuse.json)。这是团队在外部项目计划上的自测，未统计第三方安装或使用量。
-- [网页入口验证](../docs/r4/web.json)使用 WorkSwarm 0.2.9 的本地选择器、合并配置和 openJiuwen 的 stdio 客户端。七个工具均可发现，实跑看板从 4/5 到 5/5，摘要一致。命令行仍使用 YAML。网页会话需选中 `jiuwen_acceptance_web`，本次未通过聊天界面做端到端验证。
-- [上游草稿 PR #15933](https://github.com/openJiuwen-ai/jiuwenswarm/pull/15933) 修复 MCP 状态文件中字符串开关在 TUI 和合并列表间解释不一致的问题，关联 [Issue #15007](https://github.com/openJiuwen-ai/jiuwenswarm/issues/15007)。新增 10 项测试，修复前 8 项失败，修复后 5 个相关文件共 107 项本地测试通过。该改动保留网页端按会话选择的行为。它与 12 月 4 日已合入的修复相互独立，尚未计入合入数。
+本文分两部分：我们怎样**使用** openJiuwen 生态（第 1、2 节），以及我们为生态**贡献**了什么（第 3 节）。所有运行编号都来自 2026 年 12 月 20 日在最终提交上的实测，复赛包的 `docs/evidence/` 中有对应的报告、计划和截图。
 
+## 1. 使用了哪些 openJiuwen 能力
 
-**我们两个真厉害队　Jiuwen Acceptance　2026 年 12 月 15 日**
+| 能力 | 版本 | 在项目中做什么 | 代码 |
+| --- | --- | --- | --- |
+| openJiuwen agent-core Workflow | 0.1.21 | 联合审查：`需求分析 → 用例规划 → 独立审查` 三个 `WorkflowComponent`，用输入映射把分析结果传给规划器、把计划和目标交给审查员 | `acceptance_agent/workflow.py` |
+| openJiuwen stdio MCP 客户端 | 0.1.21 | 自检脚本用它连接网页连接器，列出 7 个工具并实跑 | `tools/web_mcp.py` |
+| JiuwenSwarm（WorkSwarm） | 0.2.9 | 命令行和网页对话中调用验收工具；项目自带独立的运行目录，不影响其他实例 | `tools/setup_jiuwenswarm.py` |
+| JiuwenSwarm 技能 | — | `project-acceptance`（引导对话完成验收和复验）、`acceptance-reviewer`（审阅计划） | `skills/` |
 
-[源码仓库](https://github.com/We1chan/jiuwen-acceptance)　·　[项目验收技能](https://github.com/We1chan/jiuwen-acceptance/tree/main/skills/project-acceptance)　·　[JiuwenSwarm 修复 PR #14077](https://github.com/openJiuwen-ai/jiuwenswarm/pull/14077)
+联合审查是可选的。它多花 2 次模型调用，换来一份写明「应看到什么、应排除什么」的分析和一份独立审查意见。审查意见只展示给验收人，不会改动冻结的计划；审查节点回复不合格时，工作流保留规则检查结果并提示人工核对，计划照常可用。
 
-## 1. JiuwenSwarm 如何完成一次复验
+## 2. 在 JiuwenSwarm 中实测
 
-用户在对话中要求先找出交付版的问题，再检查修复是否有效。JiuwenSwarm 从第一轮结果中提取运行编号，把它交给复验工具。工具查找原计划、检查摘要并重新启动看板。用户可以在报告中对照同一步的预期、截图与实测。
+三条接入路径都在同一天、同一份代码上跑通。
 
-| 能力 | 具体接入 | 实测依据 |
-| --- | --- | --- |
-| JiuwenSwarm 命令行对话 | WorkSwarm 0.2.9 从 `config.yaml` 加载 `jiuwen_acceptance`，通过 stdio 调用 MCP 工具 | 录制时运行 `20261210T104534-3699f9150f`，复验 `20261210T104541-0b291503f3` |
-| JiuwenSwarm 网页会话 | 2026 年 12 月 10 日的历史网页会话未加载该 MCP 注册项，改由 `project-acceptance` 技能引导执行项目的 `demo` 和 `replay` 命令 | 录制时运行 `20261210T104708-7b9582bcfe`，复验 `20261210T104715-7a987e3370` |
-| openJiuwen agent-core | v0.4.0 直接使用 0.1.21 的 Workflow、WorkflowComponent、Session 和输入映射。分析输出传给规划器，规划结果和目标交给复核器 | [安装与配置脚本](https://github.com/We1chan/jiuwen-acceptance/blob/main/tools/setup_jiuwenswarm.py) |
-| 模型与浏览器 | DeepSeek Flash 负责对话和自定义任务规划。Playwright 在本机执行检查，程序判断结果 | TodoMVC 初次成功运行调用规划模型 5 次，复用既有计划时调用 0 次 |
+| 路径 | 用户说了什么 | 工具调用 | 运行编号 | 结果 |
+| --- | --- | --- | --- | --- |
+| 命令行对话 | 验收看板交付版，再在修复版复验 | `acceptance_demo` → `acceptance_replay` | `20261220T135619-b68b9d6973` → `20261220T135629-050c1004a0` | 4/5（R4 失败）→ 5/5，计划摘要均为 `1bf8f1587bf0…` |
+| 命令行对话 | 用联合审查规划文具店的两条需求，审阅后执行 | `acceptance_preview(workflow=true)` → `acceptance_review` → `acceptance_replay` | `20261220T135644-e7dace422f` → `20261220T135702-d16ca76852` | 3 次模型调用生成计划，执行 2/2，摘要 `9f2262cf1ff2…` 一致 |
+| 网页对话 | 同上，在「扩展 → 连接器」中打开 `jiuwen_acceptance_web` | `acceptance_preview(workflow=true)` → `acceptance_replay` | `20261220T134840-c2c12b37c6` → `20261220T134857-26a05aacde` | 执行 2/2，摘要一致；演示视频录的就是这一次 |
+| 连接器自检 | （脚本）`tools/web_mcp.py --demo` | openJiuwen stdio 客户端列出 7 个工具并调用 | `20261220T135714-f8aab0d79f` → `20261220T135721-ad544c118a` | 4/5 → 5/5，摘要一致 |
 
-**12 月 15 日新增的端到端验证**　JiuwenSwarm 命令行在合成商店中依次调用 acceptance_preview、acceptance_review 和 acceptance_replay。运行 `20261215T032723-4b09caeac0` 的 Workflow 生成两条用例，运行 `20261215T032750-24d502140e` 的浏览器确认单本 12.50 元和双本满减 22.00 元。两次摘要均以 0dee242bcb 开头。规划器收到三次模型回复，执行器未调用模型。外层对话用量另计。看板复测编号为 `20261215T032819-2665b4de0c` 和 `20261215T032826-fed9959760`。
+网页对话里另有一次重录（`20261220T135005-aea731ce29` → `20261220T135022-2bd43faec6`），同样 2/2。两次模型给出的计划不同（摘要 `9f2262cf…` 与 `09156e32…`），说明对话层面的规划有随机性，而每一份计划一旦冻结，执行和复验都是确定的。
 
-上表的两条看板录屏来自 12 月 10 日。两条看板路径的交付版都只有 R4 失败，复验均通过 5/5。四次计划的 SHA-256 均为 `1bf8f1587bf0c3416a06594aa64f19080c99b7119b22b3b722c7c91bfbca63a2`。内置看板用固定用例演示，JiuwenSwarm 对话仍会调用模型。第三方应用的五条用例由模型根据页面生成。
+命令行对话中，JiuwenSwarm 还主动对照了工作流的审查意见：R2 没有核对「加两本后数量为 2 件」。它没有自行改计划，而是提示可以调用 `acceptance_supplement` 或 `acceptance_revise` 生成待审草案。这正是我们希望的人机分工。
 
-## 2. 可复用资产
+## 3. 生态贡献
 
-团队将工作流写成 [project-acceptance 技能](https://github.com/We1chan/jiuwen-acceptance/blob/main/skills/project-acceptance/SKILL.md)，并实现[独立 MCP 服务](https://github.com/We1chan/jiuwen-acceptance/blob/main/acceptance_agent/swarm.py)。另提供 [acceptance-reviewer 技能](https://github.com/We1chan/jiuwen-acceptance/blob/main/skills/acceptance-reviewer/SKILL.md)。两项集成技能和服务随源码交付。另将漏检审查能力拆为独立 Skill 上传至 Agentic Hub。其他团队可以更换待测页面、需求及模型配置，继续使用同一套验收和复验接口。
+### 3.1 JiuwenSwarm 上游修复（已合入）
 
-| 工具 | 输入 | 使用者拿到什么 |
-| --- | --- | --- |
-| `acceptance_demo` | `variant` 取 `broken` 或 `fixed` | 看板验收结果、失败步骤、截图路径和运行编号 |
-| `acceptance_preview` | 本机 `base_url`、`start_path` 和中文 `requirements` 数组 | 预览记录与计划摘要。按编号审阅 `runs/<id>/plan.json` 后决定是否执行 |
-| `acceptance_review` | 归档编号 | 确定性检查、反例、建议编号和摘要 |
-| `acceptance_revise` | 归档编号、原摘要、确认项 | 仅创建新草案，用户仍需确认执行 |
-| `acceptance_supplement` | `run_id`、`sha256`、`key` | 保留原操作与检查，返回一条待确认的独立补测草案 |
-| `acceptance_remember` | `run_id`、`sha256`、`key`，可选 `forget` | 记录用户确认的漏检，或取消本地提醒 |
-| `acceptance_replay` | `run_id`，内置看板可选 `variant` | 来源编号、沿用的计划摘要、逐条结论及报告路径 |
-
-**复用方式**　在源码根目录完成安装后，可将 `uv run --locked python -m acceptance_agent.swarm` 作为 stdio MCP 命令，工作目录设为源码根目录。已有的 JiuwenSwarm 实例可用 `tools/install_swarm_skill.py --skills-dir` 指定其技能目录。默认安装脚本会在独立的工作区中完成这两步。
-
-**一次调用示例**　先向 `acceptance_demo` 传入 `{"variant":"broken"}`，再向 `acceptance_replay` 传入 `{"run_id":"第一次返回的 id","variant":"fixed"}`，实际调用时使用第一步返回的编号。将 `source_id` 与原编号比较，再比较 `plan_sha256`。对自定义项目先预览，执行前由验收人确认。工具不执行任意脚本，不支持跨站操作。
-
-## 3. JiuwenSwarm 已合入的 MCP 兼容性修复
-
-2026 年 12 月 4 日，JiuwenSwarm 通过 AtomGit !11582 将 We1chan 的修复合入 `develop`。[上游提交 67881149](https://github.com/openJiuwen-ai/jiuwenswarm/commit/67881149e37e6528991239ea6b3284eea6ae68ee)同时记录了作者、审阅者及 GitHub PR #14077。两个平台对应同一项贡献。
-
-**问题**　手工删除最后一条服务配置后，YAML 文件可能只留下空的 `mcp.servers`。解析结果为 `None`，终端界面读取服务列表时会抛出 `TypeError`，已连接的服务也无法正常列出。这个问题影响需要查看或切换 MCP 服务的其他项目。
-
-**改动**　We1chan 将两处配置读取统一到已有函数，只从列表中选取有效字典。缺失、留空、显式 null、空列表和标量都能安全处理。已连接的 `state.json` 条目仍参与合并，同名项仍优先使用已连接的记录。补丁包含中英文配置文档和 6 项新增回归测试。
-
-**验证**　原基线有 3 项新测试触发相同异常。修复后，包含新增用例的 32 项定向测试通过，TUI 的 `command.mcp/list` 入口也能列出已连接的测试条目。对应提交的社区单测重跑记录显示 32,237 项通过、282 项跳过。社区后续自动审查给出 PASS。这些结果属于上游补丁，与本项目的 32 项回归测试分别统计。
-
-| 可核实的记录 | 链接 |
+| 项 | 内容 |
 | --- | --- |
-| 缺陷报告 | [GitHub Issue #14076](https://github.com/openJiuwen-ai/jiuwenswarm/issues/14076) 和 [AtomGit Issue #7643](https://gitcode.com/openJiuwen/jiuwenswarm/issues/7643) |
-| 同一项修复的两个评审入口 | [GitHub PR #14077](https://github.com/openJiuwen-ai/jiuwenswarm/pull/14077) 和 [AtomGit !11582](https://gitcode.com/openJiuwen/jiuwenswarm/merge_requests/11582) |
-| 补丁与回归用例 | [提交 80c88332](https://github.com/We1chan/jiuwenswarm/commit/80c88332fc1a943cd600ff2ca1b8ca94428fd414) |
-| 上游采纳 | [合入提交 67881149](https://github.com/openJiuwen-ai/jiuwenswarm/commit/67881149e37e6528991239ea6b3284eea6ae68ee)，可查看实际代码、测试及双语文档的改动 |
-| 社区验证 | [单测报告](https://openjiuwen-ci.obs.cn-north-4.myhuaweicloud.com/jiuwenswarm/ut/11582/unit_test_report.html)、[CI 回写](https://github.com/openJiuwen-ai/jiuwenswarm/pull/14077#issuecomment-7347794595) 和 [自动审查](https://github.com/openJiuwen-ai/jiuwenswarm/pull/14077#issuecomment-7347834093) |
+| 问题 | 手工删掉最后一条 MCP 服务后，`config.yaml` 可能只剩一个空的 `mcp.servers`。解析结果为 `None`，终端界面列出服务时抛 `TypeError`，已连接的服务也看不到 |
+| 改动 | 两处配置读取统一走已有的安全函数，只接受列表里的字典；缺失、留空、`null`、空列表、标量都能安全处理；附中英文文档和 6 项回归测试 |
+| 记录 | [Issue #14076](https://github.com/openJiuwen-ai/jiuwenswarm/issues/14076) · [GitHub PR #14077](https://github.com/openJiuwen-ai/jiuwenswarm/pull/14077) · AtomGit !11582 |
+| 状态 | 2026-12-04 经 AtomGit 合入 `develop`，上游提交 [67881149](https://github.com/openJiuwen-ai/jiuwenswarm/commit/67881149e37e6528991239ea6b3284eea6ae68ee)，作者 We1chan |
 
-### 12 月 13 日复核
+12 月 20 日复核：通过 GitHub API 比较 `67881149...develop`，结果为 `ahead`（develop 在其后又有 505 个提交、落后 0 个），说明该提交仍在 develop 历史中。GitHub 上的 PR #14077 是镜像入口，状态仍显示 Open，但与合入提交是同一项改动，只计一次。
 
-[上游 develop 的复测版本 1064742c](https://github.com/openJiuwen-ai/jiuwenswarm/tree/1064742c80ea3554e196808c6b77df20a8b968b2)包含上述合入提交。原补丁和上游提交对 4 个文件做了相同改动，共新增 65 行，删除 8 行。[同步后的来源分支提交](https://github.com/We1chan/jiuwenswarm/commit/4aaa673a235af692bee60b0d3c6e7adb0999bc8d)保留了上游新增的默认 MCP 装载和开关解析逻辑，文件树与该复测版本一致。GitHub PR 在同步后显示 0 个差异文件，原始改动可直接查看上表中的合入提交。
+### 3.2 JiuwenSwarm 上游修复（草案 PR，待评审）
 
-- 在 Windows、Python 3.12.13 和上游 `uv.lock` 锁定的依赖环境中，**204 项测试全部通过**，包括原有 32 项定向用例和 172 项扩展用例。覆盖配置读取、缓存、内置包、状态合并、列表与命令处理和新会话默认加载的 MCP 服务。
-- 另以临时 YAML 和 `state.json` 通过终端的 `command.mcp/list` 入口核对缺失、留空、显式 null、空列表、标量与混合列表六种情况。已连接服务保持可见，同名服务以已连接记录为准，配置与状态文件均未改变。
-- 以上为上游代码的本机复测。历史社区 CI、本次定向复测和 Jiuwen Acceptance v0.5.0 自身的 35 项回归测试分别统计。
+| 项 | 内容 |
+| --- | --- |
+| 问题 | MCP 状态文件里字符串形式的 `enabled`（如 `"false"`）在两条读取路径上解释相反：合并条目把 `"false"` 当成启用，终端列表又把 `"true"` 排除 |
+| 改动 | 两条路径统一复用项目已有的 `coerce_config_bool`，解析失败时按未启用处理 |
+| 记录 | [PR #15933](https://github.com/openJiuwen-ai/jiuwenswarm/pull/15933)，关联 [Issue #15007](https://github.com/openJiuwen-ai/jiuwenswarm/issues/15007) |
+| 状态 | 12 月 20 日查询：草案（draft）、未合入；社区 CI 全部通过（带 `ci-successful` 标签），机器人代码审查结论为「未发现问题」 |
 
-<details>
-<summary>复现 204 项上游测试</summary>
+### 3.3 Agentic Hub 技能（已提交，尚未上架）
 
-在 JiuwenSwarm 仓库的 `1064742c` 版本根目录下运行，使用默认数据目录布局。此命令不需要模型密钥。
+我们把项目里的「漏检审查」拆成一个不依赖主项目的独立技能：**验收用例漏检审查 · Jiuwen Acceptance**（包名 `jiuwen-acceptance-reviewer`，1.0.0）。它只读本地 JSON 计划，用 Python 标准库找出「子串检查会放过错误值」的断言，并给出具体反例。
 
-```powershell
-uv sync --frozen --no-install-project --python 3.12
-$cases = @(
-  'tests/unit_tests/common/test_mcp_config_yaml.py'
-  'tests/unit_tests/common/test_config_parse_cache.py'
-  'tests/unit_tests/common/test_ensure_mcp_builtins.py'
-  'tests/unit_tests/common/test_config_string_boolean_boundaries.py'
-  'tests/unit_tests/common/test_mcp_builtins_e2e.py'
-  'tests/unit_tests/agentserver/mcp/test_mcp_servers_merge.py'
-  'tests/unit_tests/agentserver/mcp/test_mcp_state_store.py'
-  'tests/unit_tests/agentserver/mcp/test_mcp_list_query.py'
-  'tests/unit_tests/agentserver/mcp/test_command_mcp_handler.py'
-  'tests/unit_tests/agentserver/mcp/test_mcp_config_by_names.py'
-  'tests/unit_tests/agentserver/mcp/test_mcp_config_placeholder.py'
-  'tests/unit_tests/server/extensions/test_session_equipment_defaults.py'
-)
-uv run --no-sync python -m pytest --no-cov @cases
-```
+- 源码：[`ecosystem/agentic-hub/jiuwen-acceptance-reviewer/`](https://github.com/We1chan/jiuwen-acceptance/tree/main/ecosystem/agentic-hub/jiuwen-acceptance-reviewer)，离线测试 `ecosystem/agentic-hub/test_reviewer.py` 5/5 通过。
+- 提交记录：2026-12-15 上传，资产 ID `9b35c24bc4c747a4bb60a80c725927f3`；12-16 作者页显示「审核中」。
+- 12 月 20 日复核：在 Agentic Hub 公开市场分别按技能名和项目名检索，均无结果，说明**尚未上架**。作者页需要登录，本次没有复核审核状态。上架前请从上面的源码复用。
 
-</details>
+**在外部计划上自测**　用历史发行版实验在最终提交上新生成的 6 份计划（Day.js、currency.js、Marked 各两份）检验技能：原计划 12 条用例全部正常解析，没有误报。再逐一把每条用例最后的完整匹配改成包含检查，得到 12 个合成对照。技能给出 6 个有效反例：`2024 → 12024` 两次、`0.00 → 10.00` 两次、`3.34 → 13.34` 两次。另外 6 个没有提示，分别是与输入相同的回显值 `Y`（两次）和 HTML 片段（四次）。这些是技能刻意跳过的情形。这是团队自测，不代表第三方使用量。
 
-本项目的演示环境使用 WorkSwarm 0.2.9。网页会话的 MCP 加载差异与这里的空列表问题是两个独立现象。
+### 3.4 可复用的接口
+
+任何支持 stdio MCP 的智能体都可以把 `uv run --locked python -m acceptance_agent.swarm --project-root <源码目录>` 当作工具服务：
+
+| 工具 | 作用 |
+| --- | --- |
+| `acceptance_preview` | 本机页面 + 中文需求 → 待审计划（可选 `workflow`、`explore`） |
+| `acceptance_review` | 只读审查：断言矩阵、子串反例、可采纳项 |
+| `acceptance_revise` | 采纳选中的修订，另存为新草案 |
+| `acceptance_supplement` | 为一个风险生成独立补测草案，原计划不动 |
+| `acceptance_remember` | 记住（或忘记）已确认的漏检字段 |
+| `acceptance_replay` | 按运行编号原样复验，内置示例可切换版本 |
+| `acceptance_demo` | 内置看板示例，无需模型 |
+
+所有工具都不执行任意脚本，不访问非本机站点，错误信息为中文。
