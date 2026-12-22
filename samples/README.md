@@ -32,3 +32,13 @@ uv run --locked python -m acceptance_agent run --plan runs\<运行编号>\plan.j
 ```
 
 实测结果和迭代过程见 `docs/validation-todomvc.md`。
+
+## Grocy（真实开源项目）
+
+`grocy/` 只有验收用的要求、归档的步骤和两个脚本，不包含 Grocy 的程序文件（[grocy/grocy](https://github.com/grocy/grocy)，MIT），需要自己下载官方发布包。
+
+- `settings-requirements.txt`、`settings-plan.json`：家务设置页，4.5.0 为 2/4，4.6.0 为 4/4
+- `overview-requirements.txt`、`overview-plan.json`：家务总览页，两个版本都是 4/4
+- `prepare.py`：写好配置、放入三件测试家务；`serve.py`：在本机启动
+
+步骤、结果和经过见 `docs/validation-grocy.md`。

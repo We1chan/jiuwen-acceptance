@@ -1,0 +1,229 @@
+{
+  "schema_version": 1,
+  "cases": [
+    {
+      "requirement": {
+        "id": "R1",
+        "text": "页面列出倒垃圾、换床单、清洗空调滤网三件家务。"
+      },
+      "steps": [
+        {
+          "op": "assert_visible",
+          "locator": {
+            "selector": {
+              "by": "css",
+              "value": "#chore-1-row"
+            }
+          },
+          "value": true
+        },
+        {
+          "op": "assert_visible",
+          "locator": {
+            "selector": {
+              "by": "css",
+              "value": "#chore-2-row"
+            }
+          },
+          "value": true
+        },
+        {
+          "op": "assert_visible",
+          "locator": {
+            "selector": {
+              "by": "css",
+              "value": "#chore-3-row"
+            }
+          },
+          "value": true
+        }
+      ]
+    },
+    {
+      "requirement": {
+        "id": "R2",
+        "text": "在搜索框输入「床单」并按回车，表格里只剩换床单，看不到倒垃圾和清洗空调滤网。"
+      },
+      "steps": [
+        {
+          "op": "fill",
+          "locator": {
+            "selector": {
+              "by": "role",
+              "value": "textbox",
+              "name": "搜索"
+            }
+          },
+          "value": "床单"
+        },
+        {
+          "op": "press",
+          "locator": {
+            "selector": {
+              "by": "role",
+              "value": "textbox",
+              "name": "搜索"
+            }
+          },
+          "value": "Enter"
+        },
+        {
+          "op": "assert_visible",
+          "locator": {
+            "selector": {
+              "by": "css",
+              "value": "#chore-2-row"
+            }
+          },
+          "value": true
+        },
+        {
+          "op": "assert_visible",
+          "locator": {
+            "selector": {
+              "by": "css",
+              "value": "#chore-1-row"
+            }
+          },
+          "value": false
+        },
+        {
+          "op": "assert_visible",
+          "locator": {
+            "selector": {
+              "by": "css",
+              "value": "#chore-3-row"
+            }
+          },
+          "value": false
+        }
+      ]
+    },
+    {
+      "requirement": {
+        "id": "R3",
+        "text": "把状态筛选选成「即将到期」，表格里只剩倒垃圾，看不到换床单。"
+      },
+      "steps": [
+        {
+          "op": "select",
+          "locator": {
+            "selector": {
+              "by": "css",
+              "value": "#status-filter"
+            }
+          },
+          "value": "即将到期"
+        },
+        {
+          "op": "assert_visible",
+          "locator": {
+            "selector": {
+              "by": "css",
+              "value": "#chore-1-row"
+            }
+          },
+          "value": true
+        },
+        {
+          "op": "assert_visible",
+          "locator": {
+            "selector": {
+              "by": "css",
+              "value": "#chore-2-row"
+            }
+          },
+          "value": false
+        },
+        {
+          "op": "assert_visible",
+          "locator": {
+            "selector": {
+              "by": "css",
+              "value": "#chore-3-row"
+            }
+          },
+          "value": false
+        }
+      ]
+    },
+    {
+      "requirement": {
+        "id": "R4",
+        "text": "先把状态筛选选成「即将到期」，再选回「全部」，三件家务重新都能看到。"
+      },
+      "steps": [
+        {
+          "op": "select",
+          "locator": {
+            "selector": {
+              "by": "css",
+              "value": "#status-filter"
+            }
+          },
+          "value": "即将到期"
+        },
+        {
+          "op": "assert_visible",
+          "locator": {
+            "selector": {
+              "by": "css",
+              "value": "#chore-1-row"
+            }
+          },
+          "value": true
+        },
+        {
+          "op": "assert_visible",
+          "locator": {
+            "selector": {
+              "by": "css",
+              "value": "#chore-2-row"
+            }
+          },
+          "value": false
+        },
+        {
+          "op": "select",
+          "locator": {
+            "selector": {
+              "by": "css",
+              "value": "#status-filter"
+            }
+          },
+          "value": "全部"
+        },
+        {
+          "op": "assert_visible",
+          "locator": {
+            "selector": {
+              "by": "css",
+              "value": "#chore-1-row"
+            }
+          },
+          "value": true
+        },
+        {
+          "op": "assert_visible",
+          "locator": {
+            "selector": {
+              "by": "css",
+              "value": "#chore-2-row"
+            }
+          },
+          "value": true
+        },
+        {
+          "op": "assert_visible",
+          "locator": {
+            "selector": {
+              "by": "css",
+              "value": "#chore-3-row"
+            }
+          },
+          "value": true
+        }
+      ]
+    }
+  ]
+}

@@ -25,7 +25,7 @@ Set-Location jiuwen-acceptance
 
 **示例看板**　保持「交付版」，点「开始验收」。预期 4/5 通过，R4（刷新后任务仍在）在第 5 步失败。点「在修复版复验」，预期 5/5，页面显示「复验自交付版，使用同一份计划」，R4 由未通过变为通过。
 
-**漏检实验**　点「试一次漏检实验」。页面把剩余计数改成了错误的 `10 items left`，原计划却 5/5 通过，因为它只检查「包含 `0 items left`」。在诊断线索里点「确认是漏检并记住」，在需求矩阵里勾选 R2 第 6 步「改为完整文本匹配」，点「另存为待审计划」→「执行此计划」。预期 4/5，R2 被检出。再点「在原版复验」，预期 5/5，没有误报。
+**漏检实验**　点「试一次漏检实验」。页面的剩余计数被故意改成了 `10 items left`，原计划却 5/5 通过，因为有一步写得太松：只检查「包含 `0 items left`」。在诊断线索里点「确认是漏检并记住」，在需求矩阵里勾选 R2 第 6 步「改为完整文本匹配」，点「另存为待审计划」→「执行此计划」。预期 4/5，R2 被检出。再点「在原版复验」，预期 5/5，没有误报。
 
 同样的流程也可以用命令行完成（第一条命令发现缺陷，退出码为 1）：
 
@@ -46,7 +46,17 @@ uv run --locked python -m acceptance_agent verify $fixed.directory
 
 密钥只写入项目根目录的 `.model.json`（已被 `.gitignore` 排除）。模型调用按服务商账户计费。
 
-以随附的 TodoMVC 为例：
+**跟着演示视频做一遍：文具店**
+
+```powershell
+uv run --locked python -m http.server 8797 --bind 127.0.0.1 --directory samples/shop
+```
+
+1. 在工作台选「本地项目」，地址填 `http://127.0.0.1:8797`，路径填 `/index.html`，打开「openJiuwen 联合审查」，填入[技术方案](technical_solution.md)第 3 节的 5 条要求，点「生成验收计划」。没有安装 JiuwenSwarm 环境（第 3 节）时，不打开联合审查也能完成。
+2. 核对步骤后点「执行此计划」，正常版应为 5/5。
+3. 想看错误怎样被查出来：删掉 `samples/shop/shop.js` 中 `cancel` 那一行的 `saveOrder();`，保存后点「原样复验」，第 4 条应未通过，实际显示「待发货」。把代码改回去再复验一次，恢复 5/5。
+
+**第三方应用：TodoMVC**
 
 ```powershell
 uv run --locked python -m http.server 8795 --bind 127.0.0.1 --directory samples/todomvc

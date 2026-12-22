@@ -19,7 +19,7 @@ TITLE = "DEMO-我们两个真厉害-Jiuwen Acceptance"
 ARCHIVE = "openJiuwen创新大赛创意作品_我们两个真厉害队.zip"
 LIMIT_BYTES = 500_000_000
 DOCS = ("docs/architecture.md", "docs/technical_solution.md", "docs/deployment.md",
-        "docs/images/architecture.png", "ecosystem/ecosystem_report.md")
+        "docs/validation-grocy.md", "docs/images/architecture.png", "ecosystem/ecosystem_report.md")
 MATERIALS = {"video": "demo/demo_video.mp4", "slides": "presentation/defense.pptx",
              "report": "docs/technical_report.pdf", "stability": "docs/stability.md",
              "events": "docs/stability.jsonl"}

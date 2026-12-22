@@ -1,0 +1,220 @@
+{
+  "schema_version": 1,
+  "cases": [
+    {
+      "requirement": {
+        "id": "R1",
+        "text": "不改设置，直接点「确定」回到家务总览，页面内容应写着「1件家务即将到期」和「在未来5天内」。"
+      },
+      "steps": [
+        {
+          "op": "click",
+          "locator": {
+            "selector": {
+              "by": "role",
+              "value": "link",
+              "name": "确定"
+            }
+          }
+        },
+        {
+          "op": "assert_contains",
+          "locator": {
+            "selector": {
+              "by": "css",
+              "value": "#page-content"
+            }
+          },
+          "value": "1件家务即将到期"
+        },
+        {
+          "op": "assert_contains",
+          "locator": {
+            "selector": {
+              "by": "css",
+              "value": "#page-content"
+            }
+          },
+          "value": "在未来5天内"
+        }
+      ]
+    },
+    {
+      "requirement": {
+        "id": "R2",
+        "text": "先确认「即将到期」输入框（#chores_due_soon_days）显示 5，再改成 10，按 Tab 离开后显示 10；刷新页面后仍显示 10。"
+      },
+      "steps": [
+        {
+          "op": "assert_value",
+          "locator": {
+            "selector": {
+              "by": "css",
+              "value": "#chores_due_soon_days"
+            }
+          },
+          "value": "5"
+        },
+        {
+          "op": "fill",
+          "locator": {
+            "selector": {
+              "by": "css",
+              "value": "#chores_due_soon_days"
+            }
+          },
+          "value": "10"
+        },
+        {
+          "op": "press",
+          "locator": {
+            "selector": {
+              "by": "css",
+              "value": "#chores_due_soon_days"
+            }
+          },
+          "value": "Tab"
+        },
+        {
+          "op": "assert_value",
+          "locator": {
+            "selector": {
+              "by": "css",
+              "value": "#chores_due_soon_days"
+            }
+          },
+          "value": "10"
+        },
+        {
+          "op": "reload"
+        },
+        {
+          "op": "assert_value",
+          "locator": {
+            "selector": {
+              "by": "css",
+              "value": "#chores_due_soon_days"
+            }
+          },
+          "value": "10"
+        }
+      ]
+    },
+    {
+      "requirement": {
+        "id": "R3",
+        "text": "把「即将到期」输入框（#chores_due_soon_days）改成 10，按 Tab 离开，再点「确定」回到家务总览，页面内容应写着「2件家务即将到期」和「在未来10天内」。"
+      },
+      "steps": [
+        {
+          "op": "fill",
+          "locator": {
+            "selector": {
+              "by": "css",
+              "value": "#chores_due_soon_days"
+            }
+          },
+          "value": "10"
+        },
+        {
+          "op": "press",
+          "locator": {
+            "selector": {
+              "by": "css",
+              "value": "#chores_due_soon_days"
+            }
+          },
+          "value": "Tab"
+        },
+        {
+          "op": "assert_value",
+          "locator": {
+            "selector": {
+              "by": "css",
+              "value": "#chores_due_soon_days"
+            }
+          },
+          "value": "10"
+        },
+        {
+          "op": "click",
+          "locator": {
+            "selector": {
+              "by": "role",
+              "value": "link",
+              "name": "确定"
+            }
+          }
+        },
+        {
+          "op": "assert_contains",
+          "locator": {
+            "selector": {
+              "by": "css",
+              "value": "#page-content"
+            }
+          },
+          "value": "2件家务即将到期"
+        },
+        {
+          "op": "assert_contains",
+          "locator": {
+            "selector": {
+              "by": "css",
+              "value": "#page-content"
+            }
+          },
+          "value": "在未来10天内"
+        }
+      ]
+    },
+    {
+      "requirement": {
+        "id": "R4",
+        "text": "点「确定」回到家务总览，页面内容里能看到倒垃圾、换床单、清洗空调滤网三件家务。"
+      },
+      "steps": [
+        {
+          "op": "click",
+          "locator": {
+            "selector": {
+              "by": "role",
+              "value": "link",
+              "name": "确定"
+            }
+          }
+        },
+        {
+          "op": "assert_contains",
+          "locator": {
+            "selector": {
+              "by": "css",
+              "value": "#page-content"
+            }
+          },
+          "value": "倒垃圾"
+        },
+        {
+          "op": "assert_contains",
+          "locator": {
+            "selector": {
+              "by": "css",
+              "value": "#page-content"
+            }
+          },
+          "value": "换床单"
+        },
+        {
+          "op": "assert_contains",
+          "locator": {
+            "selector": {
+              "by": "css",
+              "value": "#page-content"
+            }
+          },
+          "value": "清洗空调滤网"
+        }
+      ]
+    }
+  ]
+}

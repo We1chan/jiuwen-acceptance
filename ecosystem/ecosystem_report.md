@@ -17,14 +17,23 @@
 
 ## 2. 在 JiuwenSwarm 中实测
 
-三条接入路径都在同一天、同一份代码上跑通。
+三条接入路径都在 12 月 20 日、同一份代码上跑通。
 
 | 路径 | 用户说了什么 | 工具调用 | 运行编号 | 结果 |
 | --- | --- | --- | --- | --- |
 | 命令行对话 | 验收看板交付版，再在修复版复验 | `acceptance_demo` → `acceptance_replay` | `20261220T135619-b68b9d6973` → `20261220T135629-050c1004a0` | 4/5（R4 失败）→ 5/5，计划摘要均为 `1bf8f1587bf0…` |
 | 命令行对话 | 用联合审查规划文具店的两条需求，审阅后执行 | `acceptance_preview(workflow=true)` → `acceptance_review` → `acceptance_replay` | `20261220T135644-e7dace422f` → `20261220T135702-d16ca76852` | 3 次模型调用生成计划，执行 2/2，摘要 `9f2262cf1ff2…` 一致 |
-| 网页对话 | 同上，在「扩展 → 连接器」中打开 `jiuwen_acceptance_web` | `acceptance_preview(workflow=true)` → `acceptance_replay` | `20261220T134840-c2c12b37c6` → `20261220T134857-26a05aacde` | 执行 2/2，摘要一致；演示视频录的就是这一次 |
+| 网页对话 | 同上，在「扩展 → 连接器」中打开 `jiuwen_acceptance_web` | `acceptance_preview(workflow=true)` → `acceptance_replay` | `20261220T134840-c2c12b37c6` → `20261220T134857-26a05aacde` | 执行 2/2，摘要一致；演示视频中的 JiuwenSwarm 对话就是这一次 |
 | 连接器自检 | （脚本）`tools/web_mcp.py --demo` | openJiuwen stdio 客户端列出 7 个工具并调用 | `20261220T135714-f8aab0d79f` → `20261220T135721-ad544c118a` | 4/5 → 5/5，摘要一致 |
+
+12 月 22 日又用同一份程序在对话里验收了真实开源项目 Grocy 4.5.0，网页和命令行都是 2/4，查出的是同样两条，回复里说明了本来应该是什么、实际是什么、对使用者有什么影响：
+
+| 路径 | 工具调用 | 运行编号 |
+| --- | --- | --- |
+| 命令行对话 | `acceptance_preview(workflow=true)` → `acceptance_replay` | `20261222T085253-8c44b04f57` → `20261222T085342-20683db410` |
+| 网页对话 | `acceptance_preview` → `acceptance_replay` | `20261222T090221-8ad15edb9b` → `20261222T090236-998016eb4d` |
+
+网页对话要先在输入框左侧「+ → 扩展 → 连接器」里打开 `jiuwen_acceptance_web`。没打开时对话里找不到这些工具，我们第一次就遇到了。经过见 `docs/validation-grocy.md`。
 
 网页对话里另有一次重录（`20261220T135005-aea731ce29` → `20261220T135022-2bd43faec6`），同样 2/2。两次模型给出的计划不同（摘要 `9f2262cf…` 与 `09156e32…`），说明对话层面的规划有随机性，而每一份计划一旦冻结，执行和复验都是确定的。
 
