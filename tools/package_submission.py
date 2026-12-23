@@ -1,8 +1,13 @@
-"""Build the review bundle from named documents, media and verified run exports. No project code."""
+"""Build the review bundle from named documents, media and verified runs.
+
+The organisers accept no code files in the bundle, so runs, experiments and raw records are printed to PDF.
+"""
 
 from __future__ import annotations
 
 import argparse
+import asyncio
+import base64
 import hashlib
 import html
 import io
@@ -15,20 +20,33 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from playwright.async_api import async_playwright  # noqa: E402
+
+from acceptance_agent.browser import launch_chromium  # noqa: E402
+from tools.render_pdf import FOOTER  # noqa: E402
+
 TITLE = "DEMO-我们两个真厉害-Jiuwen Acceptance"
 ARCHIVE = "openJiuwen创新大赛创意作品_我们两个真厉害队.zip"
 LIMIT_BYTES = 500_000_000
 DOCS = ("docs/architecture.md", "docs/technical_solution.md", "docs/deployment.md",
         "docs/validation-grocy.md", "docs/images/architecture.png", "ecosystem/ecosystem_report.md")
 MATERIALS = {"video": "demo/demo_video.mp4", "slides": "presentation/defense.pptx",
-             "report": "docs/technical_report.pdf", "stability": "docs/stability.md",
-             "events": "docs/stability.jsonl"}
+             "report": "docs/technical_report.pdf", "stability": "docs/stability.md"}
+RECORDS = "docs/evidence/records.pdf"
+SHIPPED = {".md", ".txt", ".pdf", ".pptx", ".mp4", ".png"}
 FORBIDDEN = re.compile(r"(?:^|/)(?:\.model\.json|\.env|\.venv|\.swarm-venv|\.swarm-runtime|logs)(?:/|$)")
 KEY_PATTERN = re.compile(rb"\bsk-[A-Za-z0-9_-]{20,}")
 KEY_ENVIRONMENT = ("DEEPSEEK_API_KEY", "JIUWEN_API_KEY", "OPENAI_API_KEY")
 RUN_ID = re.compile(r"\d{8}T\d{6}-[0-9a-f]{10}")
 IMAGE_LINK = re.compile(r"!\[[^\]]*\]\(([^)\s]+)\)")
-ATTACHMENT = re.compile(r"docs/evidence/[\w.-]+(?:/[\w.-]+)*\.(?:json|txt|md)")
+SCREENSHOT = re.compile(r"evidence/R(\d+)/(?:step-(\d+)|start)\.png")
+PRINT_STYLE = """<style>main{max-width:none;padding:0}tr,.failure{break-inside:avoid}
+.shots-title{margin-top:24px;break-after:avoid}.shots{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+figure{margin:0;break-inside:avoid}figure img{display:block;width:100%;border:1px solid var(--border);border-radius:6px}
+figcaption{color:var(--muted);font-size:12px;margin-top:3px}</style>"""
+ATTACHMENT = re.compile(r"docs/evidence/[\w.-]+(?:/[\w.-]+)*\.(?:jsonl?|txt|md)")
 
 
 class PackageError(Exception):
@@ -107,32 +125,89 @@ def manifest(files: dict[str, bytes]) -> bytes:
     return "".join(f"{hashlib.sha256(data).hexdigest()}  {name}\n" for name, data in sorted(files.items())).encode()
 
 
-def export_run(path: Path) -> tuple[dict[str, bytes], dict]:
-    """Keep original result, plan and screenshots. Traces may embed application sources."""
+def export_run(path: Path) -> tuple[dict[str, bytes], str, dict]:
+    """Check a run and return its files, its report as one printable page with every screenshot, and its result."""
     paths = verify_run(path)
     files = {}
     for source in paths:
         name = source.relative_to(path).as_posix()
-        if name in {"result.json", "plan.json", "report.html", "review.json", "issues.md"} or re.fullmatch(r"evidence/R\d+/(?:step-\d+|start)\.png", name):
+        if name in {"result.json", "plan.json", "report.html", "review.json", "issues.md"} or SCREENSHOT.fullmatch(name):
             files[name] = source.read_bytes()
     data = json.loads(files["result.json"])
     if data["id"] != path.name or data["state"] not in {"completed", "planned"}:
         raise PackageError(f"运行未结束或目录不匹配：{path.name}")
     if "plan.json" not in files or hashlib.sha256(files["plan.json"]).hexdigest() != data["plan_sha256"]:
         raise PackageError(f"计划 SHA-256 不匹配：{path.name}")
+    return files, printable_run(files), data
+
+
+def printable_run(files: dict[str, bytes]) -> str:
+    """Links between files do not survive printing: embed the screenshots and point each step at them."""
     page = files["report.html"].decode()
     page = re.sub(r'<p class="trace">.*?</p>', "", page, flags=re.S)
-    page = page.replace("<body>", '<body><p style="text-align:center;color:#475569">评审副本保留逐步截图，'
-                        '原始 Playwright Trace 仅在本机保存。</p>', 1)
-    for target in re.findall(r'(?:href|src)="([^"]+)"', page):
-        if target not in files and target != "manifest.sha256":
+    page = re.sub(r'(<nav class="files">)(?:\s*·?\s*<a href="[^"]*">[^<]*</a>)*', r"\1", page)
+    images = {name: "data:image/png;base64," + base64.b64encode(files[name]).decode()
+              for name in sorted(files, key=_shot_order) if SCREENSHOT.fullmatch(name)}
+    for target in re.findall(r'(?:href|src)="([^"#]+)"', page):
+        if target not in images:
             raise PackageError(f"报告引用缺失：{target}")
-    files["report.html"] = page.encode()
-    files["manifest.sha256"] = manifest(files)
-    return files, data
+    page = re.sub(r'href="([^"#]+)"', lambda match: f'href="#{_anchor(match[1])}"', page)
+    page = re.sub(r'src="([^"]+)"', lambda match: f'src="{images[match[1]]}"', page)
+    figures = "".join(f'<figure id="{_anchor(name)}"><img src="{image}"><figcaption>{_caption(name)}</figcaption></figure>'
+                      for name, image in images.items())
+    if figures:
+        page = page.replace("<footer>", f'<h2 class="shots-title">逐步截图</h2><div class="shots">{figures}</div><footer>', 1)
+    return page.replace("</head>", PRINT_STYLE + "</head>", 1)
 
 
-def index_page(evidence: list[dict]) -> bytes:
+def _shot_order(name: str) -> tuple:
+    match = SCREENSHOT.fullmatch(name)
+    return (int(match[1]), int(match[2] or 0)) if match else (0, 0)
+
+
+def _anchor(name: str) -> str:
+    return "shot-{}-{}".format(*_shot_order(name))
+
+
+def _caption(name: str) -> str:
+    case, step = _shot_order(name)
+    return f"R{case} · " + (f"第 {step} 步之后" if step else "操作前")
+
+
+def records_page(records: dict[str, bytes]) -> str:
+    sections = "".join(f"<h2>{html.escape(name)}</h2><pre>{html.escape(data.decode('utf-8-sig'))}</pre>"
+                       for name, data in records.items())
+    return ("""<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>Jiuwen Acceptance 实验原始记录</title>
+<style>body{font:13px/1.6 "Microsoft YaHei",sans-serif;color:#182943;margin:0}h1{font-size:24px;margin:0 0 6px}p{color:#435670}
+h2{font:600 14px Consolas,monospace;margin:22px 0 6px;padding-bottom:4px;border-bottom:1px solid #d7e2ef;break-after:avoid}
+pre{font:10.5px/1.5 Consolas,"Microsoft YaHei",monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}</style>
+<h1>实验原始记录</h1><p>程序和对话的原始输出，按文件名逐份照录。</p>""" + sections + "</html>")
+
+
+async def _print_pages(pages: dict[str, str]) -> dict[str, bytes]:
+    documents = {}
+    async with async_playwright() as playwright:
+        browser, _ = await launch_chromium(playwright, headless=True)
+        try:
+            waiting = iter(pages.items())
+
+            async def work() -> None:
+                page = await browser.new_page(color_scheme="light")
+                for name, markup in waiting:
+                    await page.set_content(markup, wait_until="load")
+                    documents[name] = await page.pdf(
+                        format="A4", print_background=True, display_header_footer=True,
+                        header_template="<span></span>", footer_template=FOOTER,
+                        margin={"top": "13mm", "bottom": "15mm", "left": "13mm", "right": "13mm"},
+                    )
+
+            await asyncio.gather(*(work() for _ in range(min(6, len(pages)))))
+        finally:
+            await browser.close()
+    return documents
+
+
+def index_page(evidence: list[dict]) -> str:
     rows = []
     for item in evidence:
         rid = item["id"]
@@ -146,22 +221,22 @@ def index_page(evidence: list[dict]) -> bytes:
         if planned:
             label += " / 待执行"
         score = "仅规划" if planned else f'{counts["passed"]} / {len(item["cases"])}'
-        rows.append(f'<tr><td>{html.escape(channel or label)}</td><td><a href="{rid}/report.html">{rid}</a></td>'
+        rows.append(f'<tr><td>{html.escape(channel or label)}</td><td>{rid}</td>'
                     f'<td>{score}</td><td>{html.escape(failed)}</td>'
-                    f'<td><a href="{rid}/plan.json">{item["plan_sha256"][:12]}</a></td>'
-                    f'<td><a href="{rid}/result.json">结果</a>　<a href="{rid}/manifest.sha256">清单</a></td></tr>')
+                    f'<td>{item["plan_sha256"][:12]}</td></tr>')
     return ("""<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>Jiuwen Acceptance 运行证据</title>
-<style>body{font:16px/1.6 "Microsoft YaHei",sans-serif;color:#182943;max-width:1150px;margin:5vh auto;padding:0 3%}
-h1{font-size:30px;margin-bottom:8px}p{color:#435670}table{width:100%;border-collapse:collapse;margin:24px 0}
-th{background:#16355b;color:white}td,th{text-align:left;padding:12px 10px;border-bottom:1px solid #d7e2ef}
-tbody tr:nth-child(even){background:#f3f7fc}a{color:#164fb1;text-underline-offset:4px}
-td:nth-child(2),td:nth-child(5){font:15px Consolas,monospace}div{overflow:auto}</style>
+<style>body{font:12px/1.55 "Microsoft YaHei",sans-serif;color:#182943;margin:0}
+h1{font-size:24px;margin:0 0 6px}p{color:#435670}table{width:100%;border-collapse:collapse;margin:16px 0}
+th{background:#16355b;color:white}td,th{text-align:left;padding:6px 8px;border-bottom:1px solid #d7e2ef}
+tr{break-inside:avoid}tbody tr:nth-child(even){background:#f3f7fc}
+td:nth-child(2),td:nth-child(5){font:11.5px Consolas,monospace;white-space:nowrap}td:nth-child(3){white-space:nowrap}</style>
 <h1>Jiuwen Acceptance 运行证据</h1>
-<p>点击运行编号查看逐步截图。待执行的计划不计为通过。点击摘要可读原始计划。</p>
-<div><table><thead><tr><th>场景</th><th>运行编号</th><th>通过</th><th>未通过</th><th>计划摘要前 12 位</th>
-<th>原始结果与副本校验</th></tr></thead><tbody>""" + "".join(rows) + """</tbody></table></div>
+<p>每次运行对应同目录下以运行编号命名的 PDF，里面有每一步的操作、预期、实测和全部截图。待执行的计划不计为通过。</p>
+<table><thead><tr><th>场景</th><th>运行编号</th><th>通过</th><th>未通过</th><th>计划摘要前 12 位</th>
+</tr></thead><tbody>""" + "".join(rows) + """</tbody></table>
 <p>看板 R4 检查刷新后的任务，TodoMVC R2 检查剩余计数。注错由演示者控制，原版与注错版分别执行。</p>
-<p>原始结果中 trace 字段记录本机轨迹位置。本副本省略轨迹，只移除报告的轨迹链接并加注说明，计划、结果和逐步截图按原字节保留。</p></html>""").encode()
+<p>计划摘要是计划文件 SHA-256 的前 12 位，摘要相同表示两次运行用的是同一套步骤。本包不放代码类文件，原始的计划、结果 JSON
+和 Playwright Trace 保留在本机。</p></html>""")
 
 
 def comparison_page(data, original):
@@ -184,8 +259,7 @@ def comparison_page(data, original):
             for arm in ("original", "reviewed"):
                 r = row[arm]
                 outcome = ("检出 " + "、".join(r["failed"]) if r["failed"] else "漏检") if row["fault"] else "正常页"
-                cells.append(f'<td><a href="{r["run"]}/report.html">{html.escape(outcome)}</a>　'
-                             f'{r["passed"]}/{row["size"]} 通过</td>')
+                cells.append(f'<td>{html.escape(outcome)}　{r["passed"]}/{row["size"]} 通过<br><code>{r["run"]}</code></td>')
             rows.append(f'<tr><td>{name}</td><td>{html.escape(row["fault"] or "无注错")}</td>{"".join(cells)}</tr>')
     summary = []
     for arm, title2 in (("original", "原计划"), ("reviewed", "审查后")):
@@ -196,26 +270,25 @@ def comparison_page(data, original):
     scope = ("复用历史模型生成的 5 条用例，未增加需求。两个漏检版本涉及两项计数和新增后的输入框。"
              if original else "固定用例含人工设计的弱断言。每次只注入一处改动，数字仅适用于本组样本。")
     return f"""<!doctype html><html lang="zh-CN"><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>{title}</title>
+<title>{title}</title>
 <style>
-body{{font:17px/1.65 "Microsoft YaHei",sans-serif;color:#182943;max-width:1100px;margin:6vh auto;padding:0 4%}}
-header{{color:#2453bc;font-weight:bold}}h1{{font-size:38px;line-height:1.3;margin:12px 0 16px}}
-em{{font-style:normal;font-weight:bold;font-size:28px}}p{{margin:6px 0}}
-section{{display:grid;grid-template-columns:16% 12% 25% 9% 25% 9%;gap:.8%;align-items:center;padding:17px 0;border-bottom:1px solid #dae1ea}}
-section span,small{{color:#50627a}}.plot{{background:#eef2f8;height:16px}}i{{display:block;height:100%;background:#6f87b1}}
-.plot:last-of-type i{{background:#007968}}aside{{margin-top:24px;padding:16px 20px;background:#f2f6fc}}
-a{{color:#1848b8}}table{{width:100%;border-collapse:collapse;margin-top:22px}}td,th{{text-align:left;padding:12px;border-bottom:1px solid #d8dfe9}}
-th{{background:#162e51;color:white}}h2{{margin-top:44px}}@media(max-width:650px){{body{{font-size:13px}}h1{{font-size:25px}}section{{grid-template-columns:24% 16% 17% 10% 17% 10%}}td,th{{padding:4px}}}}
+body{{font:12px/1.6 "Microsoft YaHei",sans-serif;color:#182943;margin:0}}
+header{{color:#2453bc;font-weight:bold}}h1{{font-size:25px;line-height:1.3;margin:8px 0 12px}}
+em{{font-style:normal;font-weight:bold;font-size:19px}}p{{margin:4px 0}}
+section{{display:grid;grid-template-columns:16% 12% 25% 9% 25% 9%;gap:.8%;align-items:center;padding:11px 0;border-bottom:1px solid #dae1ea}}
+section span,small{{color:#50627a}}.plot{{background:#eef2f8;height:12px}}i{{display:block;height:100%;background:#6f87b1}}
+.plot:last-of-type i{{background:#007968}}aside{{margin-top:16px;padding:10px 14px;background:#f2f6fc}}
+table{{width:100%;border-collapse:collapse;margin-top:12px}}tr{{break-inside:avoid}}td,th{{text-align:left;padding:6px 8px;border-bottom:1px solid #d8dfe9}}
+code{{font:11px Consolas,monospace;color:#50627a}}
+th{{background:#162e51;color:white}}h2{{margin-top:28px}}
 </style><header>Jiuwen Acceptance　/　浏览器实测</header><h1>{title}</h1>
 {''.join(summary)}<section><strong>被测应用</strong><span>用例数</span><b>原计划检出</b><b></b><b>审查后检出</b><b></b></section>
 {''.join(cards)}<aside>{scope}<br>检出按注错版本计数，每个版本最多记一次。误报按正常页需求计数。两组使用相同的页面和操作。</aside>
-<h2>逐项证据</h2><a href="records.html">全部运行编号与摘要</a>　<a href="results.json">下载实验数据</a>
-<table><thead><tr><th>应用</th><th>改动</th><th>原计划</th><th>审查后</th></tr></thead><tbody>{''.join(rows)}</tbody></table></html>""".encode()
+<h2>逐项证据</h2><p>每个运行编号对应同目录下的同名 PDF，全部编号与计划摘要见 records.pdf。</p>
+<table><thead><tr><th>应用</th><th>改动</th><th>原计划</th><th>审查后</th></tr></thead><tbody>{''.join(rows)}</tbody></table></html>"""
 
 
-def add_benchmark(content: dict[str, bytes], directory: Path, *, original=False):
-    if str(ROOT) not in sys.path:
-        sys.path.insert(0, str(ROOT))
+def add_benchmark(sources: dict[str, bytes], pages: dict[str, str], directory: Path, *, original=False):
     from tools.benchmark import summarize
     from tools.benchmark_cases import SUITES, FAULTS
 
@@ -237,7 +310,7 @@ def add_benchmark(content: dict[str, bytes], directory: Path, *, original=False)
             if not RUN_ID.fullmatch(rid) or rid in ids:
                 raise PackageError("注错运行编号不合法或重复")
             ids.add(rid)
-            files, record = export_run(directory / "runs" / rid)
+            files, page, record = export_run(directory / "runs" / rid)
             failures = [c["id"] for c in record["cases"] if c["status"] == "failed"]
             if (record["state"] != "completed" or record["verdict"] not in {"passed", "failed"}
                     or row["size"] != len(record["cases"]) or record["summary"]["passed"] != result["passed"]
@@ -248,10 +321,10 @@ def add_benchmark(content: dict[str, bytes], directory: Path, *, original=False)
                 raise PackageError(f"实验结果与证据不匹配 {rid}")
             record["_channel"] = " / ".join([apps[row["app"]], row["fault"] or "正常页", title])
             evidence.append(record)
-            content.update({f"{prefix}/{rid}/{name}": file for name, file in files.items()})
-    content[f"{prefix}/records.html"] = index_page(evidence)
-    content[f"{prefix}/index.html"] = comparison_page(data, original)
-    content[f"{prefix}/results.json"] = (directory / "results.json").read_bytes()
+            sources.update({f"{prefix}/{rid}/{name}": file for name, file in files.items()})
+            pages[f"{prefix}/{rid}.pdf"] = page
+    pages[f"{prefix}/records.pdf"] = index_page(evidence)
+    pages[f"{prefix}/index.pdf"] = comparison_page(data, original)
 
 
 def run_directory(root: Path, run: str) -> Path:
@@ -289,10 +362,11 @@ def package(root: Path, output: Path, runs: list[str], materials: dict[str, Path
         raise PackageError("请提供不重复的有效运行编号")
     content = {name: (root / name).read_bytes() for name in DOCS}
     content.update(linked_images(root, DOCS))
+    records = {}
     for name, source in (attachments or {}).items():
         if not ATTACHMENT.fullmatch(name) or not source.is_file():
-            raise PackageError(f"附件须是 docs/evidence/ 下的 json、txt 或 md 文件：{name}")
-        content[name] = source.read_bytes()
+            raise PackageError(f"附件须是 docs/evidence/ 下的 json、jsonl、txt 或 md 文件：{name}")
+        records[name.removeprefix("docs/evidence/")] = source.read_bytes()
     for key, name in MATERIALS.items():
         source = materials.get(key)
         if not source or source.suffix.lower() != Path(name).suffix or not source.is_file():
@@ -300,24 +374,32 @@ def package(root: Path, output: Path, runs: list[str], materials: dict[str, Path
         content[name] = source.read_bytes()
     readme = (root / "tools" / "review.md.in").read_text(encoding="utf-8")
     content["README.md"] = readme.replace("{{REVISION}}", revision).encode()
+    # Printed pages are compressed, so secrets are looked for in what goes into them.
+    sources = dict(records)
+    pages = {RECORDS: records_page(records)} if records else {}
     evidence = []
     for run in runs:
-        files, record = export_run(run_directory(root, run))
+        files, page, record = export_run(run_directory(root, run))
         rid = record["id"]
         record["_channel"] = (labels or {}).get(rid, "")
         evidence.append(record)
-        content.update({f"docs/evidence/{rid}/{name}": data for name, data in files.items()})
-    content["docs/evidence/index.html"] = index_page(evidence)
+        sources.update({f"docs/evidence/{rid}/{name}": data for name, data in files.items()})
+        pages[f"docs/evidence/{rid}.pdf"] = page
+    pages["docs/evidence/index.pdf"] = index_page(evidence)
     if benchmark:
-        add_benchmark(content, benchmark)
+        add_benchmark(sources, pages, benchmark)
     if control:
-        add_benchmark(content, control, original=True)
-    content["SHA256SUMS.txt"] = manifest(content)
+        add_benchmark(sources, pages, control, original=True)
     secrets = known_secrets(root)
-    for name, data in content.items():
+    for name, data in (*sources.items(), *content.items()):
         if not data:
             raise PackageError(f"文件为空：{name}")
         check_data(name, data, secrets)
+    content.update(sorted(asyncio.run(_print_pages(pages)).items()))
+    content["SHA256SUMS.txt"] = manifest(content)
+    for name in content:
+        if Path(name).suffix not in SHIPPED:
+            raise PackageError(f"提交包不放代码类文件：{name}")
     output.mkdir(parents=True, exist_ok=True)
     archive = output / ARCHIVE
     temporary = archive.with_suffix(".zip.tmp")

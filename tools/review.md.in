@@ -10,7 +10,7 @@
 
 - 源码仓库：https://github.com/We1chan/jiuwen-acceptance
 - 本包对应的源码提交：https://github.com/We1chan/jiuwen-acceptance/tree/{{REVISION}}
-- 源码不在本包内，按大赛要求通过仓库链接提供。
+- 本包按大赛要求不放任何代码类文件，源码统一在上面的 GitHub 仓库。包内只有文档、PDF、PPT、视频和图片。
 
 ## 包内目录
 
@@ -24,13 +24,13 @@
 | `docs/architecture.md` | 架构说明与架构图 |
 | `docs/deployment.md` | 部署与体验：安装、示例、模型配置、JiuwenSwarm、测试、常见问题 |
 | `ecosystem/ecosystem_report.md` | openJiuwen 生态使用与贡献说明 |
-| `docs/stability.md`、`docs/stability.jsonl` | 30 分钟连续运行记录与逐轮运行编号 |
-| `docs/evidence/index.html` | 文档中引用的运行：报告、计划、结果、逐步截图和 SHA-256 清单 |
-| `docs/evidence/records/` | 实验的原始记录：历史发行版回归、Agentic Hub 复用、补测与记忆、JiuwenSwarm 对话 |
-| `docs/benchmark/`、`docs/model-control/` | 注错对照实验：扩展样本与模型原始用例，每次运行可点开查看 |
+| `docs/stability.md` | 30 分钟连续运行记录 |
+| `docs/evidence/index.pdf` | 文档中引用的运行目录。每次运行另有一份以运行编号命名的 PDF，含每一步的操作、预期、实测和截图 |
+| `docs/evidence/records.pdf` | 实验的原始记录：稳定性逐轮编号、历史发行版回归、Agentic Hub 复用、补测与记忆、JiuwenSwarm 对话、插件对照 |
+| `docs/benchmark/`、`docs/model-control/` | 注错对照实验：扩展样本与模型原始用例。先看各自的 `index.pdf`，每次运行也有同名 PDF |
 | `SHA256SUMS.txt` | 包内所有文件的 SHA-256 |
 
-浏览证据无需安装：用浏览器打开 `docs/evidence/index.html`，点运行编号看报告和逐步截图。评审副本省略了 Playwright Trace，因为 Trace 会嵌入被测页面源码；计划、结果和截图按原字节保留，每个运行目录有自己的 `manifest.sha256`。
+看证据先打开 `docs/evidence/index.pdf`，再按运行编号打开同目录下的 PDF，点步骤右侧的「前」「后」可跳到对应截图。原始的计划和结果 JSON、Playwright Trace 属于数据和代码类文件，没有放进本包。
 
 ## 三分钟体验（无需密钥）
 
@@ -65,8 +65,11 @@ git checkout {{REVISION}}
 
 运行编号、口径和局限见 `docs/technical_solution.md` 第 5、6 节。样本都很小，只说明机制有效，不代表普遍检出率。演示视频和 PPT 中的数据都来自上表对应的运行。
 
-## 生态贡献（12 月 20 日核对）
+## 生态贡献（12 月 23 日核对）
 
 - JiuwenSwarm 空 MCP 服务列表崩溃的修复已合入 develop：提交 [67881149](https://github.com/openJiuwen-ai/jiuwenswarm/commit/67881149e37e6528991239ea6b3284eea6ae68ee)（Issue [#14076](https://github.com/openJiuwen-ai/jiuwenswarm/issues/14076)，PR [#14077](https://github.com/openJiuwen-ai/jiuwenswarm/pull/14077)）。
-- JiuwenSwarm 字符串开关修复 PR [#15933](https://github.com/openJiuwen-ai/jiuwenswarm/pull/15933)：草案，社区 CI 全部通过，尚未合入。
-- Agentic Hub 技能「验收用例漏检审查」：已提交，审核中，公开市场尚检索不到。源码见仓库 `ecosystem/agentic-hub/`。
+- JiuwenSwarm 字符串开关修复 PR [#15933](https://github.com/openJiuwen-ai/jiuwenswarm/pull/15933)：待评审，社区 CI 全部通过，尚未合入。
+- Agentic Hub 技能[「验收用例漏检审查」](https://agentichub.openjiuwen.com/skills/9b35c24bc4c747a4bb60a80c725927f3)：已上架，v1.0.0。
+- JiuwenSwarm 插件「验收漏检检查」（`jiuwen-acceptance-guard`）：智能体跑通测试后，插件提醒它先查漏检再汇报。12 月 23 日上传 Agentic Hub，审核中。同一句「运行单元测试」，选中插件的 3 次都指出了全部 3 处可能漏检，不选的 3 次都只报「全部通过」。
+
+技能和插件的源码见仓库 `ecosystem/agentic-hub/`，经过见 `ecosystem/ecosystem_report.md`。

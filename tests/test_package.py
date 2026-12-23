@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import base64
 import importlib.util
 import hashlib
 import json
@@ -70,7 +71,7 @@ class PackageTests(unittest.TestCase):
     def pack(self):
         return packaging.package(self.root, self.output, [self.run_id], self.materials, revision="a" * 40)
 
-    def test_archive_contains_only_review_materials_and_portable_evidence(self):
+    def test_archive_holds_documents_and_media_only_with_evidence_printed(self):
         archive = self.pack()
         self.assertEqual(archive.name, "openJiuwen创新大赛创意作品_我们两个真厉害队.zip")
         prefix = packaging.TITLE + "/"
@@ -78,17 +79,35 @@ class PackageTests(unittest.TestCase):
             names = {n.removeprefix(prefix) for n in bundle.namelist()}
             self.assertIn(b"a" * 40, bundle.read(prefix + "README.md"))
             self.assertTrue(set(packaging.MATERIALS.values()) <= names)
-            ev = f"docs/evidence/{self.run_id}/"
-            self.assertIn(ev + "manifest.sha256", names)
-            self.assertNotIn(b"trace.zip", bundle.read(prefix + ev + "report.html"))
-            self.assertFalse(any(n.endswith((".py", ".zip", ".model.json", "CLAUDE.md")) for n in names))
+            for name in (f"docs/evidence/{self.run_id}.pdf", "docs/evidence/index.pdf"):
+                self.assertTrue(bundle.read(prefix + name).startswith(b"%PDF-"), name)
+            self.assertLessEqual({Path(n).suffix for n in names}, {".md", ".txt", ".pdf", ".pptx", ".mp4", ".png"})
+            self.assertNotIn("CLAUDE.md", names)
             sums = bundle.read(prefix + "SHA256SUMS.txt").decode().splitlines()
             self.assertEqual(len(sums), len(names) - 1)
             for line in sums:
                 sha, name = line.split("  ", 1)
                 self.assertEqual(sha, hashlib.sha256(bundle.read(prefix + name)).hexdigest())
 
-    def test_ships_linked_images_and_named_attachments_under_evidence_only(self):
+        shot = b"\x89PNG first", b"\x89PNG second"
+        report = ('<html><head></head><body><nav class="files"><a href="plan.json">验收计划</a> · '
+                  '<a href="result.json">结果 JSON</a><span>来源</span></nav><a href="evidence/R1/start.png">前</a>'
+                  '<a href="evidence/R1/step-01.png"><img src="evidence/R1/step-01.png"></a>'
+                  '<p class="trace"><a href="evidence/R1/trace.zip">轨迹</a></p><footer></footer></body></html>')
+        files = {"report.html": report.encode(), "evidence/R1/step-01.png": shot[1], "evidence/R1/start.png": shot[0]}
+        page = packaging.printable_run(files)
+        for data in shot:
+            self.assertIn(base64.b64encode(data).decode(), page)
+        self.assertLess(page.index("R1 · 操作前"), page.index("R1 · 第 1 步之后"))
+        self.assertIn('href="#shot-1-0"', page)
+        self.assertIn('id="shot-1-0"', page)
+        for gone in ("plan.json", "result.json", "trace.zip", 'src="evidence', 'href="evidence'):
+            self.assertNotIn(gone, page)
+        del files["evidence/R1/start.png"]
+        with self.assertRaisesRegex(packaging.PackageError, "报告引用缺失"):
+            packaging.printable_run(files)
+
+    def test_ships_linked_images_and_prints_named_records(self):
         document = self.root / packaging.DOCS[0]
         image = document.parent / "images" / "shot.png"
         image.parent.mkdir(parents=True, exist_ok=True)
@@ -104,7 +123,9 @@ class PackageTests(unittest.TestCase):
         with zipfile.ZipFile(archive) as bundle:
             linked = (Path(packaging.DOCS[0]).parent / "images" / "shot.png").as_posix()
             self.assertEqual(bundle.read(prefix + linked), b"png")
-            self.assertEqual(bundle.read(prefix + "docs/evidence/swarm/transcript.txt").decode(), "对话记录")
+            self.assertTrue(bundle.read(prefix + packaging.RECORDS).startswith(b"%PDF-"))
+            self.assertNotIn(prefix + "docs/evidence/swarm/transcript.txt", bundle.namelist())
+        self.assertIn("对话记录", packaging.records_page({"swarm/transcript.txt": record.read_bytes()}))
         with self.assertRaisesRegex(packaging.PackageError, "docs/evidence"):
             packaging.package(self.root, self.output, [self.run_id], self.materials, revision="a" * 40,
                               attachments={"README.md": record})

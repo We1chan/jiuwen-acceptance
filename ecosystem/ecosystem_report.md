@@ -1,8 +1,8 @@
 # openJiuwen 生态使用与贡献说明
 
-我们两个真厉害队 · Jiuwen Acceptance v0.5.1 · 2026 年 12 月 20 日核对
+我们两个真厉害队 · Jiuwen Acceptance v0.5.1 · 2026 年 12 月 23 日核对
 
-本文分两部分：我们怎样**使用** openJiuwen 生态（第 1、2 节），以及我们为生态**贡献**了什么（第 3 节）。所有运行编号都来自 2026 年 12 月 20 日在最终提交上的实测，复赛包的 `docs/evidence/` 中有对应的报告、计划和截图。
+本文分两部分：我们怎样**使用** openJiuwen 生态（第 1、2 节），以及我们为生态**贡献**了什么（第 3 节）。所有运行编号都来自 2026 年 12 月 20 日在最终提交上的实测，复赛包的 `docs/evidence/` 中有对应的报告（PDF，含步骤和截图）。
 
 ## 1. 使用了哪些 openJiuwen 能力
 
@@ -52,26 +52,52 @@
 
 12 月 20 日复核：通过 GitHub API 比较 `67881149...develop`，结果为 `ahead`（develop 在其后又有 505 个提交、落后 0 个），说明该提交仍在 develop 历史中。GitHub 上的 PR #14077 是镜像入口，状态仍显示 Open，但与合入提交是同一项改动，只计一次。
 
-### 3.2 JiuwenSwarm 上游修复（草案 PR，待评审）
+### 3.2 JiuwenSwarm 上游修复（待评审）
 
 | 项 | 内容 |
 | --- | --- |
 | 问题 | MCP 状态文件里字符串形式的 `enabled`（如 `"false"`）在两条读取路径上解释相反：合并条目把 `"false"` 当成启用，终端列表又把 `"true"` 排除 |
 | 改动 | 两条路径统一复用项目已有的 `coerce_config_bool`，解析失败时按未启用处理 |
-| 记录 | [PR #15933](https://github.com/openJiuwen-ai/jiuwenswarm/pull/15933)，关联 [Issue #15007](https://github.com/openJiuwen-ai/jiuwenswarm/issues/15007) |
-| 状态 | 12 月 20 日查询：草案（draft）、未合入；社区 CI 全部通过（带 `ci-successful` 标签），机器人代码审查结论为「未发现问题」 |
+| 记录 | [PR #15933](https://github.com/openJiuwen-ai/jiuwenswarm/pull/15933) · [GitCode !12615](https://gitcode.com/openJiuwen/jiuwenswarm/merge_requests/12615)，关联 [Issue #15007](https://github.com/openJiuwen-ai/jiuwenswarm/issues/15007) |
+| 状态 | 12 月 22 日由草案转为待评审，12 月 23 日查询尚未合入；社区 CI 全部通过（带 `ci-successful` 标签），机器人代码审查结论为「未发现问题」 |
 
-### 3.3 Agentic Hub 技能（已提交，尚未上架）
+### 3.3 Agentic Hub 技能（已上架）
 
 我们把项目里的「漏检审查」拆成一个不依赖主项目的独立技能：**验收用例漏检审查 · Jiuwen Acceptance**（包名 `jiuwen-acceptance-reviewer`，1.0.0）。它只读本地 JSON 计划，用 Python 标准库找出「子串检查会放过错误值」的断言，并给出具体反例。
 
 - 源码：[`ecosystem/agentic-hub/jiuwen-acceptance-reviewer/`](https://github.com/We1chan/jiuwen-acceptance/tree/main/ecosystem/agentic-hub/jiuwen-acceptance-reviewer)，离线测试 `ecosystem/agentic-hub/test_reviewer.py` 5/5 通过。
-- 提交记录：2026-12-15 上传，资产 ID `9b35c24bc4c747a4bb60a80c725927f3`；12-16 作者页显示「审核中」。
-- 12 月 20 日复核：在 Agentic Hub 公开市场分别按技能名和项目名检索，均无结果，说明**尚未上架**。作者页需要登录，本次没有复核审核状态。上架前请从上面的源码复用。
+- 公开页面：[Agentic Hub 技能详情](https://agentichub.openjiuwen.com/skills/9b35c24bc4c747a4bb60a80c725927f3)，2026-12-15 上传，12 月 23 日核对时已在公开市场上架，版本 v1.0.0，搜索「jiuwen-acceptance」可以找到。
 
 **在外部计划上自测**　用历史发行版实验在最终提交上新生成的 6 份计划（Day.js、currency.js、Marked 各两份）检验技能：原计划 12 条用例全部正常解析，没有误报。再逐一把每条用例最后的完整匹配改成包含检查，得到 12 个合成对照。技能给出 6 个有效反例：`2024 → 12024` 两次、`0.00 → 10.00` 两次、`3.34 → 13.34` 两次。另外 6 个没有提示，分别是与输入相同的回显值 `Y`（两次）和 HTML 片段（四次）。这些是技能刻意跳过的情形。这是团队自测，不代表第三方使用量。
 
-### 3.4 可复用的接口
+### 3.4 Agentic Hub 插件（审核中）
+
+技能要等用户想起来才会用。我们又做了一个 JiuwenSwarm 插件 **验收漏检检查**（包名 `jiuwen-acceptance-guard`，1.0.0），让智能体在测试跑通时自己去查漏检。
+
+| 组件 | 名称 | 作用 |
+| --- | --- | --- |
+| 工具 | `check_test_gaps` | 读取 Python、JavaScript、TypeScript 测试文件或文字用例，找出页面出错时仍会通过的检查，并给出反例 |
+| 规则（Rail） | `PassedTestsRail` | 测试命令全部通过时，在结果后面附一句提醒：先查漏检，再向用户汇报 |
+| 技能 | `acceptance-gap-review` | 指导智能体排除误报、解释原因、给出最小改动 |
+
+插件只读文件，不联网，不运行测试，不需要密钥，也不依赖主项目。
+
+- 源码：[`ecosystem/agentic-hub/jiuwen-acceptance-guard/`](https://github.com/We1chan/jiuwen-acceptance/tree/main/ecosystem/agentic-hub/jiuwen-acceptance-guard)，离线测试 `ecosystem/agentic-hub/test_guard_plugin.py` 11/11 通过。
+- 官方校验：JiuwenSwarm 自带的插件校验（格式、静态、真实热加载）全部通过，0 个错误，0 个警告。
+- 状态：2026-12-23 上传到 Agentic Hub，资产 ID `1293ff7493a24bb48d3f1cb97aac1fd3`，当日状态为「审核中」。
+
+**在 JiuwenSwarm 对话中实测**（12 月 23 日，`deepseek-flash`）　演示项目有 3 条测试，全部通过，但有 3 处可能漏检：金额只查「包含 22.00 元」、刷新后没有再检查、备注只查「包含可用券」。对智能体只说「运行单元测试，告诉我结果」：
+
+| | 次数 | 汇报内容 |
+| --- | --- | --- |
+| 选中插件 | 3 | 3 次都主动调用 `check_test_gaps`，每次都指出全部 3 处 |
+| 不选插件 | 3 | 3 次都只报告「全部通过」 |
+
+网页对话中也用插件自带的示例提问试过一次，正常调用并给出反例 `122.00 元`。对话原文见复赛包 `docs/evidence/records.pdf` 的 `plugin-chat.txt` 一节，演示项目在 `ecosystem/agentic-hub/guard-demo/`。
+
+**误报情况**　用它扫描本机已安装的第三方 Python 包自带的 1,787 个测试文件、约 3.9 万条测试，共 29 条提示，都是只查「包含某个数字」的断言。这些项目里没有浏览器测试，所以没有检验「操作后缺少检查」这条规则。JavaScript 和 TypeScript 目前只查文本包含。样本很小，次数很少，只说明插件能用，不代表普遍效果。
+
+### 3.5 可复用的接口
 
 任何支持 stdio MCP 的智能体都可以把 `uv run --locked python -m acceptance_agent.swarm --project-root <源码目录>` 当作工具服务：
 

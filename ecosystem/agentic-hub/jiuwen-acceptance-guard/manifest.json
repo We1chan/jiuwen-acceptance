@@ -1,0 +1,66 @@
+{
+  "version": "1.0.0",
+  "package_type": "plugin",
+  "id": "jiuwen-acceptance-guard",
+  "name": "验收漏检检查",
+  "description": "检查测试用例的断言是否太松，用反例指出页面出错时仍会通过的检查，并在测试通过后提醒智能体复查。",
+  "display_name": {
+    "en": "Acceptance Gap Check",
+    "zh": "验收漏检检查"
+  },
+  "display_description": {
+    "en": "Finds test checks that would still pass on a broken page, gives a counterexample and a minimal fix for each, and reminds the agent to look before reporting success.",
+    "zh": "找出页面出错时仍会通过的测试检查，逐条给出反例和改法。测试跑通后会提醒智能体先复查再汇报。"
+  },
+  "category": "Engineering",
+  "source": "local",
+  "avatar": "avatars/avatar.png",
+  "default_init_input": {
+    "zh": "检查当前项目的测试，找出页面出错时仍会通过的断言，逐条给出反例和改法。",
+    "en": "Check the tests in this project for assertions that would still pass on a broken page, with a counterexample and a fix for each."
+  },
+  "tags": [
+    { "en": "Testing", "zh": "软件测试" },
+    { "en": "Acceptance", "zh": "项目验收" },
+    { "en": "Code quality", "zh": "代码质量" }
+  ],
+  "quick_inputs": [
+    {
+      "zh": "检查当前项目的测试，找出页面出错时仍会通过的断言，逐条给出反例和改法。",
+      "en": "Check the tests in this project for assertions that would still pass on a broken page, with a counterexample and a fix for each."
+    },
+    {
+      "zh": "这条验收用例够不够严：点击“用券结算”，然后检查应付金额包含“22.00 元”。",
+      "en": "Is this acceptance case strict enough: click \"Apply coupon\", then check that the amount due contains \"22.00\"."
+    },
+    {
+      "zh": "运行当前项目的测试，通过后再检查这些用例有没有漏检。",
+      "en": "Run the tests in this project, and once they pass, check whether they miss any failures."
+    }
+  ],
+  "skills": [
+    { "dir": "./skills/acceptance-gap-review", "mode": "all" }
+  ],
+  "tools": [
+    {
+      "file": "tools/check_test_gaps_tool.py",
+      "class": "CheckTestGapsTool",
+      "display_name": { "en": "check_test_gaps", "zh": "查找漏检" },
+      "display_description": {
+        "en": "Reads test files or acceptance cases and lists the checks that a wrong page would still satisfy.",
+        "zh": "读取测试文件或验收用例，列出页面出错时仍会通过的检查。"
+      }
+    }
+  ],
+  "rails": [
+    {
+      "file": "rails/passed_tests_rail.py",
+      "class": "PassedTestsRail",
+      "display_name": { "en": "Passed tests reminder", "zh": "测试通过提醒" },
+      "display_description": {
+        "en": "When a test run passes, reminds the agent to look for missed failures before reporting success.",
+        "zh": "测试跑通时，提醒智能体先查漏检，再向用户汇报。"
+      }
+    }
+  ]
+}

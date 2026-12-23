@@ -70,7 +70,7 @@ Set-Location jiuwen-acceptance
 | `skills/` | JiuwenSwarm 技能：`project-acceptance`、`acceptance-reviewer` |
 | `tools/` | JiuwenSwarm 安装与启动、网页连接器注册、注错对照、历史发行版实验、稳定性检查、打包 |
 | `samples/` | TodoMVC（官方预构建，MIT）与缺陷补丁、文具店订单样例、Grocy 验收的要求与脚本（不含 Grocy 本身） |
-| `ecosystem/agentic-hub/` | 提交到 Agentic Hub 的独立技能及其测试 |
+| `ecosystem/agentic-hub/` | 已在 [Agentic Hub](https://agentichub.openjiuwen.com/skills/9b35c24bc4c747a4bb60a80c725927f3) 上架的独立技能、JiuwenSwarm 插件「验收漏检检查」（审核中）和它们的测试 |
 | `tests/` | 39 项回归测试 |
 
 ## 开发
